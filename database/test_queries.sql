@@ -1,0 +1,2 @@
+-- test_queries.sql
+-- INSERT, SELECT, UPDATE and DELETE test queries go here.

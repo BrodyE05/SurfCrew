@@ -1,0 +1,161 @@
+/* 
+   base.css - SHARED styles for every SurfCrew page.
+   Nothing page-specific goes here. Tell the team before
+   changing this file, and run `git pull` first.
+   Sections:
+     1. Variables (colors, radius)
+     2. Reset and body
+     3. Typography
+     4. Header and nav
+     5. Container
+     6. Buttons
+     7. Cards
+     8. Form fields
+   */
+
+
+/* Variables */
+:root {
+  --bg: #081526;            /* page background */
+  --header-bg: #060f1d;     /* header background */
+  --surface: #11243c;       /* cards and panels */
+  --surface-2: #132a44;     /* secondary buttons and inactive nav items */
+  --input-bg: #091a2d;      /* form fields */
+  --gold: #d6b56c;          /* accent, headings, borders, primary button */
+  --text: #f3f5f8;
+  --text-muted: #b5c2d3;
+  --radius-sm: 5px;
+  --radius: 6px;
+  --radius-lg: 10px;
+}
+
+
+/* ---------- 2. Reset and body ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arimo, Arial, sans-serif;
+  font-size: 15px;
+}
+
+
+/* ---------- 3. Typography ---------- */
+/* Page title */
+h1 {
+  color: var(--gold);
+  font-size: 30px;
+  font-weight: bold;
+}
+
+/* Small meta text (dates, locations, captions) */
+.meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+
+/* ---------- 4. Header and nav ---------- */
+.site-header {
+  align-items: center;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--gold);
+  display: flex;
+  height: 76px;
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+/* Logo on the left */
+.logo {
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+/* Nav links on the right */
+.site-nav {
+  display: flex;
+  gap: 10px;
+}
+
+.site-nav a {
+  background: var(--surface-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 8px 14px;
+  text-decoration: none;
+}
+
+/* Current page: filled gold with dark text */
+.site-nav a[aria-current="page"] {
+  background: var(--gold);
+  color: var(--bg);
+}
+
+
+/* ---------- 5. Container ---------- */
+.container {
+  margin: 0 auto;
+  max-width: 1440px;
+  padding: 0 40px;
+}
+
+
+/* ---------- 6. Buttons ---------- */
+.btn {
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: inline-block;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  padding: 10px 18px;
+  text-decoration: none;
+}
+
+/* Main action: gold fill, dark text */
+.btn-primary {
+  background: var(--gold);
+  color: var(--bg);
+}
+
+/* Secondary action: dark fill, gold border */
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+
+/* ---------- 7. Cards ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+}
+
+
+/* ---------- 8. Form fields ---------- */
+label {
+  color: var(--text);
+}
+
+input,
+select,
+textarea {
+  background: var(--input-bg);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+}

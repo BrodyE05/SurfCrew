@@ -1,0 +1,2 @@
+-- sample_data.sql
+-- Sample data (INSERT statements) for the surfcrew database goes here.

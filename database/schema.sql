@@ -1,0 +1,2 @@
+-- schema.sql
+-- CREATE TABLE statements for the surfcrew database go here.
