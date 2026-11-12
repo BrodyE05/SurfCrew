@@ -1,1 +1,263 @@
-/* cleanups.css - styles for the Beach Cleanups page (cleanups.php) only. */
+/* colors/buttons come from base.css. */
+
+.cleanup-page {
+  padding-top: 36px;
+  padding-bottom: 50px;
+}
+
+/* title page */
+.cleanup-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+.cleanup-intro h1 {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.cleanup-intro p {
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.host-top-button {
+  white-space: nowrap;
+}
+
+/* location and date filters */
+.cleanup-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+
+.cleanup-page .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cleanup-page .field label {
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.cleanup-page input,
+.cleanup-page select,
+.cleanup-page textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border-color: #45586c;
+  background: var(--input-bg);
+  color: var(--text);
+}
+
+.cleanup-page textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+.cleanup-page input::placeholder,
+.cleanup-page textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.cleanup-page input::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}
+
+.filter-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-actions .btn {
+  min-height: 42px;
+  font-weight: 400;
+  color: var(--gold);
+}
+
+/* two columns for separate content sections */
+.cleanup-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(350px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.events-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.events-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cleanup-page h2 {
+  color: var(--gold);
+  font-size: 23px;
+}
+
+.event-tabs {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #45586c;
+  border-radius: 7px;
+  padding: 3px;
+}
+
+.event-tab {
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  padding: 7px 13px;
+  cursor: pointer;
+}
+
+.event-tab.active {
+  background: var(--gold);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.event-sort {
+  white-space: nowrap;
+}
+
+/* event display for each event */
+.cleanup-event {
+  padding: 18px 16px 16px;
+  border-color: #45586c;
+}
+
+.cleanup-event h3 {
+  color: var(--gold);
+  font-size: 21px;
+  margin-bottom: 10px;
+}
+
+.cleanup-event p {
+  line-height: 1.5;
+  margin-bottom: 5px;
+}
+
+.event-bottom {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.event-bottom p {
+  margin-bottom: 0;
+}
+
+.registered-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+/* host an event form */
+.host-panel {
+  padding: 22px 20px 18px;
+  border-color: #45586c;
+  scroll-margin-top: 20px;
+}
+
+.host-panel h2 {
+  margin-bottom: 18px;
+}
+
+.verification-note {
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+
+.host-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.host-form .full-width {
+  grid-column: 1 / -1;
+}
+
+.host-tip {
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-top: 16px;
+}
+
+/* responsive layout */
+@media (max-width: 1100px) {
+  .cleanup-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+    gap: 18px;
+  }
+  .cleanup-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 800px) {
+  .cleanup-columns {
+    grid-template-columns: 1fr;
+  }
+  .cleanup-intro {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .cleanup-page {
+    padding-top: 24px;
+  }
+  .cleanup-intro {
+    flex-direction: column;
+  }
+  .cleanup-intro h1 {
+    font-size: 30px;
+  }
+  .cleanup-filters,
+  .host-form {
+    grid-template-columns: 1fr;
+  }
+  .filter-actions {
+    grid-column: auto;
+  }
+  .host-form .full-width {
+    grid-column: auto;
+  }
+  .event-bottom {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
