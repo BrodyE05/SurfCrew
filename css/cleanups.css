@@ -1,3 +1,4 @@
+
 /* colors/buttons come from base.css. */
 
 .cleanup-page {
@@ -56,7 +57,6 @@
   width: 100%;
   min-width: 0;
   min-height: 42px;
-  border-color: #45586c;
   background: var(--input-bg);
   color: var(--text);
 }
@@ -73,7 +73,7 @@
 }
 
 .cleanup-page input::-webkit-calendar-picker-indicator {
-  filter: invert(0.85);
+  cursor: pointer;
 }
 
 .filter-actions {
@@ -85,8 +85,6 @@
 
 .filter-actions .btn {
   min-height: 42px;
-  font-weight: 400;
-  color: var(--gold);
 }
 
 /* two columns for separate content sections */
@@ -114,21 +112,21 @@
 }
 
 .cleanup-page h2 {
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 23px;
 }
 
 .event-tabs {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #45586c;
-  border-radius: 7px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
   padding: 3px;
 }
 
 .event-tab {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
@@ -138,7 +136,7 @@
 
 .event-tab.active {
   background: var(--gold);
-  color: var(--bg);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -149,11 +147,10 @@
 /* event display for each event */
 .cleanup-event {
   padding: 18px 16px 16px;
-  border-color: #45586c;
 }
 
 .cleanup-event h3 {
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 21px;
   margin-bottom: 10px;
 }
@@ -184,7 +181,6 @@
 /* host an event form */
 .host-panel {
   padding: 22px 20px 18px;
-  border-color: #45586c;
   scroll-margin-top: 20px;
 }
 
@@ -193,7 +189,7 @@
 }
 
 .verification-note {
-  color: var(--gold);
+  color: var(--gold-text);
   margin-bottom: 20px;
 }
 
@@ -219,9 +215,11 @@
     grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
     gap: 18px;
   }
+
   .cleanup-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .filter-actions {
     grid-column: 1 / -1;
   }
@@ -231,6 +229,7 @@
   .cleanup-columns {
     grid-template-columns: 1fr;
   }
+
   .cleanup-intro {
     align-items: flex-start;
   }
@@ -240,22 +239,28 @@
   .cleanup-page {
     padding-top: 24px;
   }
+
   .cleanup-intro {
     flex-direction: column;
   }
+
   .cleanup-intro h1 {
     font-size: 30px;
   }
+
   .cleanup-filters,
   .host-form {
     grid-template-columns: 1fr;
   }
+
   .filter-actions {
     grid-column: auto;
   }
+
   .host-form .full-width {
     grid-column: auto;
   }
+
   .event-bottom {
     align-items: flex-start;
     flex-wrap: wrap;
