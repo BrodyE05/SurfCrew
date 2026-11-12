@@ -16,14 +16,16 @@
 
 /* Variables */
 :root {
-  --bg: #081526;            /* page background */
-  --header-bg: #060f1d;     /* header background */
-  --surface: #11243c;       /* cards and panels */
-  --surface-2: #132a44;     /* secondary buttons and inactive nav items */
-  --input-bg: #091a2d;      /* form fields */
-  --gold: #d6b56c;          /* accent, headings, borders, primary button */
-  --text: #f3f5f8;
-  --text-muted: #b5c2d3;
+  --bg: #f8f5ee;            /* page background (off-white) */
+  --header-bg: #f8f5ee;     /* header background, same as the page */
+  --surface: #fffefb;       /* cards and panels */
+  --surface-2: #ece7da;     /* secondary buttons and inactive nav items */
+  --input-bg: #fffefb;      /* form fields */
+  --gold: #d6b56c;          /* gold fills and borders (primary button, trim) */
+  --gold-text: #8a6a1f;     /* gold-colored text (h1, logo) */
+  --ink: #081526;           /* dark text, used on white and on gold fills */
+  --text: #081526;
+  --text-muted: #4a5a6e;
   --radius-sm: 5px;
   --radius: 6px;
   --radius-lg: 10px;
@@ -47,7 +49,7 @@ body {
 /* ---------- 3. Typography ---------- */
 /* Page title */
 h1 {
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 30px;
   font-weight: bold;
 }
@@ -63,7 +65,6 @@ h1 {
 .site-header {
   align-items: center;
   background: var(--header-bg);
-  border-bottom: 1px solid var(--gold);
   display: flex;
   height: 76px;
   justify-content: space-between;
@@ -72,7 +73,7 @@ h1 {
 
 /* Logo on the left */
 .logo {
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 24px;
   font-weight: bold;
   text-decoration: none;
@@ -86,7 +87,6 @@ h1 {
 
 .site-nav a {
   background: var(--surface-2);
-  border: 1px solid var(--gold);
   border-radius: var(--radius);
   color: var(--text);
   padding: 8px 14px;
@@ -96,7 +96,7 @@ h1 {
 /* Current page: filled gold with dark text */
 .site-nav a[aria-current="page"] {
   background: var(--gold);
-  color: var(--bg);
+  color: var(--ink);
 }
 
 
@@ -110,21 +110,21 @@ h1 {
 
 /* ---------- 6. Buttons ---------- */
 .btn {
-  border: 1px solid var(--gold);
+  border: none;
   border-radius: var(--radius);
   cursor: pointer;
   display: inline-block;
   font-family: inherit;
   font-size: 15px;
   font-weight: bold;
-  padding: 10px 18px;
+  padding: 12px 20px;
   text-decoration: none;
 }
 
 /* Main action: gold fill, dark text */
 .btn-primary {
   background: var(--gold);
-  color: var(--bg);
+  color: var(--ink);
 }
 
 /* Secondary action: dark fill, gold border */
