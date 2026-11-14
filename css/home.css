@@ -1,1 +1,245 @@
-/* home.css - styles for the Home page (index.php) only. */
+/* 
+   css/home.css  -  styles for the Home page only.
+
+   Shared things (colors, fonts, buttons, cards, the nav bar) live in
+   base.css. This file only adds what the Home page needs on top of that.
+   Colors come from the variables in base.css, such as var(--gold) and
+   var(--text-muted), so if the theme changes, this page changes with it.
+   */
+
+
+/* ---------- Page wrapper ----------
+   .home holds every section. Flexbox in a column stacks them top to
+   bottom, and `gap` puts 20px between sections, so we never have to give
+   each section its own margin. */
+   .home {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px 0 40px;   /* space above the heading and below the last cards */
+  }
+  
+  
+  /* ---------- A. Heading ---------- */
+  /* The h1 style (size and color) comes from base.css. */
+  .page-heading .subtitle {
+    color: var(--text-muted);
+    margin-top: 6px;        /* base.css resets margins to 0, so spacing is added here */
+  }
+  
+  
+  /* ---------- B. Search form ----------
+     One row: the label + input on the left (it stretches), the two buttons
+     on the right. */
+  .spot-search {
+    align-items: flex-end;  /* line the buttons up with the bottom of the input */
+    display: flex;
+    gap: 16px;
+  }
+  
+  /* The label sits on top of the input, so this little wrapper stacks them. */
+  .spot-search .field {
+    display: flex;
+    flex: 1;                /* take all the leftover width */
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  .spot-search label {
+    font-size: 13px;
+    font-weight: bold;
+  }
+  
+  /* Padding makes the box about as tall as the buttons so the row looks even. */
+  .spot-search input {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px;
+    width: 100%;
+  }
+
+   /* Placeholder text: greyed out, disappears as soon as you type. */
+   .spot-search input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+  
+  
+  /* ---------- C. Map + list ----------
+     CSS grid makes two columns. `2fr 1fr` means the map column gets twice
+     the width of the list column, like in the Figma. */
+  .map-and-spots {
+    align-items: start;     /* each column is only as tall as its own content */
+    display: grid;
+    gap: 24px;
+    grid-template-columns: 2fr 1fr;
+  }
+  
+  /* Map card: a bordered box with a title bar on top and the map below. */
+  .map-card {
+    background: var(--surface);
+    border: 1px solid var(--gold);
+    border-radius: var(--radius-lg);
+    overflow: hidden;       /* keeps the map's square corners inside the rounded border */
+  }
+  
+  .map-heading {
+    align-items: center;
+    border-bottom: 1px solid var(--gold);
+    display: flex;
+    justify-content: space-between;   /* title on the left, key on the right */
+    padding: 12px 16px;
+  }
+  
+  .map-heading h2 {
+    color: var(--text);
+    font-size: 16px;
+  }
+  
+  .map-key {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  
+  /* Leaflet needs a fixed height, or the map has no height and disappears.
+     Flexbox centers the temporary "Map coming soon" text inside the box. */
+  #map {
+    align-items: center;
+    display: flex;
+    height: 324px;
+    justify-content: center;
+  }
+  
+  /* Temporary text. Leaflet replaces the contents of #map, so this
+     disappears on its own once the map is added. */
+  .map-placeholder {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  
+  /* FOR LATER (JavaScript map): the numbered circles on the map. Nothing uses
+     this class until the script creates markers with className 'spot-marker'. */
+  .spot-marker {
+    align-items: center;
+    background: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 50%;     /* 50% turns the square into a circle */
+    color: var(--ink);
+    display: flex;
+    font-size: 14px;
+    font-weight: bold;
+    height: 32px;
+    justify-content: center;
+    width: 32px;
+  }
+  
+  
+  /* ---------- Nearby spots list (right column) ---------- */
+  .spot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;              /* space between the heading, cards and note */
+  }
+  
+  .list-heading {
+    align-items: baseline;  /* lines up the baseline of the heading and the count */
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  .list-heading h2,
+  .get-involved h2 {
+    color: var(--gold-text);
+    font-size: 20px;
+  }
+  
+  .result-count {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  
+  /* .card (background, border, radius, padding) comes from base.css.
+     Here we only stack the three lines. When the JavaScript map is added and
+     cards become clickable, add `cursor: pointer;` here. */
+  .spot-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  .spot-card h3 {
+    font-size: 15px;
+  }
+  
+  .spot-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  
+  /* The third line (wave details) is a little darker than the city line. */
+  .spot-card p + p {
+    color: var(--text);
+  }
+  
+  /* FOR LATER: JavaScript will add this class when a card or its map marker
+     is clicked. Unused until then. */
+  .spot-card.is-active {
+    background: var(--surface-2);
+    border-color: var(--gold-text);
+    box-shadow: 0 0 0 1px var(--gold-text);   /* a thicker-looking border without shifting the layout */
+  }
+  
+  .empty {
+    color: var(--text-muted);
+  }
+  
+  .note {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  
+  
+  /* ---------- D. More ways to get involved ---------- */
+  .get-involved h2 {
+    margin-bottom: 12px;
+  }
+  
+  /* Three equal columns. repeat(3, 1fr) is shorthand for 1fr 1fr 1fr. */
+  .involved-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .involved-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+  
+  .involved-card h3 {
+    font-size: 15px;
+  }
+  
+  /* align-self stops the button from stretching to the full card width. */
+  .involved-card .btn {
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+  
+  
+  /* ---------- Small screens (optional) ----------
+     Under 900px wide, stack everything in a single column. You can delete
+     this block if you only care about desktop. */
+  @media (max-width: 900px) {
+    .map-and-spots,
+    .involved-grid {
+      grid-template-columns: 1fr;
+    }
+  
+    .spot-search {
+      align-items: stretch;
+      flex-direction: column;
+    }
+  }
