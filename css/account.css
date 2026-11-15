@@ -1,1 +1,202 @@
-/* account.css - styles for the My Account page (account.php) only. */
+/* account.css - My Account page. Colors, buttons, and cards come from base.css. */
+
+.account-page {
+  padding-top: 36px;
+  padding-bottom: 50px;
+}
+
+/* title */
+.account-intro {
+  margin-bottom: 26px;
+}
+
+.account-intro h1 {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.account-intro p {
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.account-page h2 {
+  color: var(--gold-text);
+  font-size: 23px;
+  margin-bottom: 16px;
+}
+
+/* smaller buttons used inside cards */
+.btn-small {
+  font-size: 14px;
+  padding: 8px 14px;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* two columns: profile/settings on the left, activity on the right */
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.account-sidebar,
+.account-main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* profile card */
+.profile-card,
+.settings-card {
+  padding: 22px 20px;
+}
+
+.avatar {
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold-text);
+  display: flex;
+  font-size: 30px;
+  height: 104px;
+  justify-content: center;
+  margin-bottom: 18px;
+  width: 104px;
+}
+
+.account-page .profile-name {
+  margin-bottom: 4px;
+}
+
+.profile-username {
+  margin-bottom: 12px;
+}
+
+.verified-badge {
+  background: var(--gold);
+  border-radius: 999px;
+  color: var(--ink);
+  display: inline-block;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 6px 12px;
+}
+
+.profile-bio {
+  line-height: 1.45;
+  margin: 16px 0 12px;
+}
+
+/* settings card */
+.settings-card p {
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+/* stat cards */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.stat-card {
+  padding: 18px;
+}
+
+.stat-value {
+  color: var(--gold-text);
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+/* activity cards in a 2 x 2 grid */
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.activity-card {
+  padding: 22px 20px 8px;
+}
+
+.activity-item {
+  border-bottom: 1px solid var(--surface-2);
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-item h3 {
+  font-size: 16px;
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+
+.activity-item p {
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+
+.activity-item a {
+  color: var(--text-muted);
+}
+
+.item-bottom {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.item-bottom p {
+  margin-bottom: 0;
+}
+
+/* responsive layout */
+@media (max-width: 1100px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-page {
+    padding-top: 24px;
+  }
+
+  .account-intro h1 {
+    font-size: 30px;
+  }
+
+  .stats-row {
+    grid-template-columns: 1fr;
+  }
+
+  .item-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
