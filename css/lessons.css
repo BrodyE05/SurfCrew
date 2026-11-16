@@ -1,1 +1,281 @@
 /* lessons.css - styles for the Surf Lessons page (lessons.php) only. */
+
+.lesson-page {
+    padding-top: 36px;
+    padding-bottom: 50px;
+}
+
+.lesson-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 26px;
+}
+
+.lesson-intro h1{
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+.lesson-intro p{
+    color: var(--text-muted);
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+.host-top-button{
+    white-space: nowrap;
+}
+
+
+.lesson-filters{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 18px;
+    align-items: end;
+    margin-bottom: 24px;
+}
+
+
+.lesson-page .field{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.lesson-page .field label{
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.lesson-page input,
+.lesson-page select,
+.lesson-page textarea{
+    width: 100%;
+    min-width: none;
+    min-height: 42px;
+    background: var(--input-bg);
+    color: var(--text)
+}
+
+.lesson-page textarea{
+    min-height: 90px;
+    resize: vertical;
+}
+
+.lesson-page input::placeholder,
+.lesson-page textarea::placeholder{
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.lesson-page input::-webkit-calendar-picker-indicator{
+    cursor: pointer;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filter-actions .btn{
+    min-height: 42px;
+
+}
+.payment-note{
+    color: var(--gold-text);
+    line-height: 1.5;
+    margin-bottom: 24px;
+    padding: 16px 18px;
+}
+
+.lessons-columns {
+    display: grid;
+    grid-template-columns: minmax(0,1.7fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.lessons-toolbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.lessons-heading{
+    display:flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.lesson-page h2{
+    color: var(--gold-text);
+    font-size: 23px;
+}
+
+.lesson-tabs {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 3px;
+}
+
+.lesson-tab{
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    padding: 7px 13px;
+    cursor: pointer;
+}
+
+lesson-tab.active {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.lesson-sort {
+  white-space: nowrap;
+}
+
+/* "Before you register" box */
+.lesson-info {
+  margin-bottom: 14px;
+  padding: 18px 16px;
+}
+
+.lesson-info h3 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.lesson-info p{
+    line-height: 1.5;
+}
+
+.lesson-item{
+    margin-bottom: 14px;
+    padding: 18px 16px 16px;
+}
+
+.lesson-item h3{
+    color: var(--gold-text);
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+
+.lesson-item p {
+    line-height: 1.5;
+    margin-bottom: 5px;
+}
+
+.lesson-bottom{
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top:12px;
+}
+
+.lesson-bottom p{
+    margin-bottom: 0;
+}
+
+.registered-button:disabled{
+    cursor:default;
+    opacity: 0.55;
+    white-space: nowrap;
+}
+
+.host-panel {
+    padding: 22px 20px 18px;
+    scroll-margin-top: 20px;
+}
+
+.host-panel h2 {
+    margin-bottom: 10px;
+}
+
+.verification-note {
+  color: var(--gold-text);
+  margin-bottom: 20px;
+}
+
+.host-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.host-form .full-width {
+  grid-column: 1 / -1;
+}
+
+/* responsive layout */
+@media (max-width: 1100px) {
+  .lesson-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+    gap: 18px;
+  }
+
+  .lesson-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 800px) {
+  .lesson-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-intro {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+ .lesson-page {
+    padding-top: 24px;
+  }
+
+  .lesson-intro {
+    flex-direction: column;
+  }
+
+  .lesson-intro h1 {
+    font-size: 30px;
+  }
+
+  .lesson-filters,
+  .host-form {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-actions {
+    grid-column: auto;
+  }
+
+  .host-form .full-width {
+    grid-column: auto;
+  }
+
+  .lesson-bottom {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
