@@ -3,6 +3,15 @@ $pageTitle   = 'SurfCrew - Surf Lessons';
 $currentPage = 'lessons.php';
 $pageCss     = 'lessons.css';
 
+// Spots for the "Surf spot" dropdowns. These spot_id values match sample_data.sql.
+// Replace this array with the query SELECT spot_id, name FROM spots ORDER BY name
+// once this page is connected to the database.
+$spots = [
+    ['spot_id' => 1, 'name' => 'Cowell Beach'],
+    ['spot_id' => 2, 'name' => 'Steamer Lane'],
+    ['spot_id' => 3, 'name' => 'Pleasure Point'],
+];
+
 
 
 $lessons = [
@@ -33,13 +42,18 @@ require __DIR__ . '/../includes/header.php';
             <h1 id="lesson-title">Surf Lessons</h1>
             <p>Learn with local instructors. Find a lesson that suits your experience and schedule.</p>
         </div>
-        <a class="btn btn-primary host-top-button" href="/host-lesson">Host a Surf Lesson</a>
+        <a class="btn btn-primary host-top-button" href="#host-lesson">Host a Surf Lesson</a>
     </div>
 
     <form class="lesson-filters" aria-label="Find surf lessons" onsubmit="return false;">
         <div class="field">
             <label for="filter-location">Location</label>
-            <input type="text" id="filter-location" name="location" type="text" value="Santa Cruz, CA">
+            <select id="filter-location" name="location">
+                <option value="" selected>All spots</option>
+                <?php foreach ($spots as $spot): ?>
+                    <option value="<?= htmlspecialchars((string) $spot['spot_id']) ?>"><?= htmlspecialchars((string) $spot['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         
         <div class="field">
@@ -65,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="payment-note card">Any lesson payments are arranged directly between the instructor and participants. Payments are not processed through this site.</p>
 
-    <div class="lessons-column">
+    <div class="lessons-columns">
         <section class="lessons-column" aria-labelledby="lessons-title">
             <div class="lessons-toolbar">
                 <div class="lessons-heading">
@@ -102,7 +116,7 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </section>
 
-        <section class="host-panel card" id="host-lesson" aria-labelledby="host_title">
+        <section class="host-panel card" id="host-lesson" aria-labelledby="host-title">
             <h2 id="host-title">Host a Surf Lesson</h2>
             <p class="verification-note">Hosting requires a verified account.</p>
 
@@ -116,8 +130,13 @@ require __DIR__ . '/../includes/header.php';
                     <input type="text" id="instructor-name" name="instructor" placeholder="Your full name" required>
                 </div>
                 <div class="field">
-                    <label for="lesson-location">Location</label>
-                    <input type="text" id="lesson-location" name="location" placeholder="Beach / meeting point" required>
+                    <label for="spot_id">Surf spot</label>
+                    <select id="spot_id" name="spot_id" required>
+                        <option value="" disabled selected>Choose a spot</option>
+                        <?php foreach ($spots as $spot): ?>
+                            <option value="<?= htmlspecialchars((string) $spot['spot_id']) ?>"><?= htmlspecialchars((string) $spot['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="lesson-date">Date</label>

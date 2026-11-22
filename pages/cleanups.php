@@ -2,6 +2,15 @@
 $pageTitle   = 'SurfCrew - Beach Cleanups';
 $currentPage = 'cleanups.php';
 $pageCss     = 'cleanups.css';
+
+// Spots for the "Surf spot" dropdown. These spot_id values match sample_data.sql.
+// Replace this array with the query SELECT spot_id, name FROM spots ORDER BY name
+// once this page is connected to the database.
+$spots = [
+    ['spot_id' => 1, 'name' => 'Cowell Beach'],
+    ['spot_id' => 2, 'name' => 'Steamer Lane'],
+    ['spot_id' => 3, 'name' => 'Pleasure Point'],
+];
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -19,7 +28,12 @@ require __DIR__ . '/../includes/header.php';
   <form class="cleanup-filters" aria-label="Find cleanup events" onsubmit="return false;">
     <div class="field">
       <label for="filter-location">Location</label>
-      <input id="filter-location" name="location" type="text" value="Santa Cruz, CA">
+      <select id="filter-location" name="location">
+        <option value="" selected>All spots</option>
+        <?php foreach ($spots as $spot): ?>
+          <option value="<?= htmlspecialchars((string) $spot['spot_id']) ?>"><?= htmlspecialchars((string) $spot['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
     </div>
     <div class="field">
       <label for="filter-date">Date</label>
@@ -68,8 +82,13 @@ require __DIR__ . '/../includes/header.php';
           <input id="event-title" name="title" type="text" placeholder="e.g. Weekend beach cleanup" required>
         </div>
         <div class="field">
-          <label for="event-location">Location</label>
-          <input id="event-location" name="event_location" type="text" placeholder="Beach and meeting point" required>
+          <label for="spot_id">Surf spot</label>
+          <select id="spot_id" name="spot_id" required>
+            <option value="" disabled selected>Choose a spot</option>
+            <?php foreach ($spots as $spot): ?>
+              <option value="<?= htmlspecialchars((string) $spot['spot_id']) ?>"><?= htmlspecialchars($spot['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
         </div>
         <div class="field">
           <label for="event-date">Date</label>

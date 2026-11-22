@@ -136,7 +136,7 @@ require __DIR__ . '/../includes/header.php';
                             </div>
                         </form>
                     <?php else: ?>
-                        <p class="empty"><a href="login.php">Log in</a> to comment.</p>
+                        <p class="empty"><a href="account.php">Log in</a> to comment.</p>
                     <?php endif; ?>
                 </section>
             <?php endif; ?>

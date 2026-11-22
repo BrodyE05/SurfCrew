@@ -2,32 +2,18 @@
 $pageTitle   = 'SurfCrew - Home';
 $currentPage = 'home.php';
 $pageCss     = 'home.css';
-// ---------- 2. Where the spots come from ----------
-// DATABASE PLAN:
-//
-//   Step 1. Connect once, near the top of the page. The connection code
-//           lives in ONE shared file (a db helper that reads your config
-//           file) so every page reuses it:
-//               require __DIR__ . '/../includes/db.php';   // gives us $pdo
-//
-//   Step 2. Replace the hard-coded array below with a query.
-//
-//   Step 3. Delete the foreach/stripos filter and the usort in section 4,
-//           because MySQL does the filtering and sorting for us.
-// UNTIL THEN: a plain PHP array of arrays. Each inner array is ONE surf spot.
-// lat / lng are approximate coordinates for the future map markers.
-$spots = [
-    ['name' => 'Cowell Beach',   'city' => 'Santa Cruz', 'distance' => 0.8, 'wave_height' => '1–2 ft', 'break_type' => 'Gentle waves', 'level' => 'Beginner friendly', 'lat' => 36.9575, 'lng' => -122.0238],
-    ['name' => 'Steamer Lane',   'city' => 'Santa Cruz', 'distance' => 1.4, 'wave_height' => '4–6 ft', 'break_type' => 'Reef break',   'level' => 'Advanced',          'lat' => 36.9515, 'lng' => -122.0267],
-    ['name' => 'Pleasure Point', 'city' => 'Santa Cruz', 'distance' => 4.2, 'wave_height' => '3–4 ft', 'break_type' => 'Point break',  'level' => 'Intermediate',      'lat' => 36.9522, 'lng' => -121.9718],
-];
+// ---------- 2. Connect to the database ----------
+// includes/db.php reads config/config.php, opens one PDO connection, and
+// gives us the variable $pdo. Every page reuses this one file.
+require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
 
 // ---------- 3. Read the search ----------
 // The search form (further down) uses method="get", so whatever the user
 // typed arrives in $_GET['q']. `?? ''` means "use an empty string if
 // nothing was sent", and trim() removes spaces from both ends.
-$query = trim($_GET['q'] ?? '');
+$rawQ  = $_GET['q'] ?? '';
+$query = is_string($rawQ) ? trim($rawQ) : '';
 
 // "Use my location" is faked for this demo: it simply searches Santa Cruz,
 // but leaves the box empty so the grey placeholder still shows.
@@ -43,20 +29,25 @@ $needle = trim(preg_replace('/,\s*[A-Za-z]{2}$/', '', $searchText));
 
 
 // ---------- 4. Filter and sort ----------
-// (Temporary: this whole section goes away once the SQL query above is used.)
-$results = [];
-foreach ($spots as $spot) {
-    // stripos() is a case-insensitive "contains". It returns false when
-    // the text is NOT found, which is why we compare with !== false.
-    $haystack = $spot['name'] . ' ' . $spot['city'];
-    if ($needle === '' || stripos($haystack, $needle) !== false) {
-        $results[] = $spot;   // keep this spot
-    }
-}
-
-// Sort nearest first. The <=> operator compares two numbers for usort().
-usort($results, fn($a, $b) => $a['distance'] <=> $b['distance']);
-
+// MySQL now does the filtering and the sorting for us:
+//   - WHERE ... LIKE ?  keeps only spots whose "name city" contains the search text.
+//     The ? is a placeholder. The real value is sent separately in execute(),
+//     which keeps typed text from being treated as SQL (prevents SQL injection).
+//     '%' wildcards mean "anything before and after"; an empty search becomes
+//     '%%', which matches every spot.
+//   - ORDER BY distance_miles  sorts nearest first.
+//   - "AS distance", "AS level", etc. rename columns so the cards below can
+//     keep using the same names.
+$sql = "SELECT spot_id, name, city,
+               distance_miles AS distance, wave_height, break_type,
+               skill_level AS level, latitude AS lat, longitude AS lng,
+               conditions_updated_at
+        FROM spots
+        WHERE CONCAT(name, ' ', city) LIKE ?
+        ORDER BY distance_miles";
+$stmt = $pdo->prepare($sql);
+$stmt->execute(['%' . $needle . '%']);
+$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $count = count($results);
 
 
@@ -75,6 +66,15 @@ if ($count > 1) {
 
 // "3 results" or "1 result".
 $countLabel = $count . ($count === 1 ? ' result' : ' results');
+// Small note under the list. Shows the newest "conditions updated" time among
+// the spots on screen, for example "Nov 21, 2026, 8:00 AM". Dates from MySQL
+// look like "2026-11-21 08:00:00", so max() picks the latest one, and
+// strtotime() + date() turn it into a friendly format.
+$noteText = 'Example conditions';
+if ($count > 0) {
+    $newest   = max(array_column($results, 'conditions_updated_at'));
+    $noteText .= ' · Updated ' . date('M j, Y, g:i A', strtotime($newest));
+}
 
 
 // ---------- 6. Start the page ----------
@@ -149,7 +149,7 @@ require __DIR__ . '/../includes/header.php';
                 </article>
             <?php endforeach; ?>
 
-            <p class="note">Example conditions · Updated Nov 5, 2026, 7:00 AM</p>
+            <p class="note"><?= htmlspecialchars($noteText) ?></p>
         </div>
     </div><!-- end .map-and-spots -->
 
