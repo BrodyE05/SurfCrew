@@ -1,4 +1,4 @@
---Engine=InnoDB is a storage engine for MySQL and MariaDB.
+-- Engine=InnoDB is a storage engine for MySQL and MariaDB.
 -- SurfCrew schema (MySQL / MariaDB). Re-running this file rebuilds everything.
 CREATE DATABASE IF NOT EXISTS surfcrew CHARACTER SET utf8mb4;
 USE surfcrew;

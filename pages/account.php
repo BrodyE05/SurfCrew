@@ -3,56 +3,11 @@ $pageTitle   = 'SurfCrew - My Account';
 $currentPage = 'account.php';
 $pageCss     = 'account.css';
 
-// ---------- 1. Sample data ----------
-// DATABASE PLAN:
-//   Once login exists, the logged-in user's id comes from the session and
-//   each array below becomes a prepared-statement query, for example:
-//       require __DIR__ . '/../includes/db.php';   // gives us $pdo
-//       $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
-//       $stmt->execute([$userId]);
-//       $user = $stmt->fetch();
-// UNTIL THEN: hard-coded arrays that match the Figma demo.
-
-$user = [
-    'name'          => 'Sam Rivera',
-    'username'      => 'sam_rivera',
-    'verified'      => true,
-    'bio'           => 'Santa Cruz local, weekend surfer, and beach cleanup organizer. Always happy to meet new people in the lineup.',
-    'member_since'  => 'March 2025',
-    'email'         => 'sam.rivera@example.com',
-    'notifications' => 'Email enabled',
-];
-
-// Numbers for the three stat cards at the top
-$stats = [
-    ['value' => 6, 'label' => 'Cleanups attended'],
-    ['value' => 3, 'label' => 'Lessons registered for'],
-    ['value' => 4, 'label' => 'Discussions created'],
-];
-
-// Cleanups this user is registered for. 'is_host' adds "You are the host".
-$cleanups = [
-    ['title' => 'Cowell Beach morning cleanup', 'location' => 'Cowell Beach',   'date' => 'Nov 14, 2026', 'time' => '9:00 AM',  'duration' => '2 hours',    'is_host' => true],
-    ['title' => 'Keep Pleasure Point clean',    'location' => 'Pleasure Point', 'date' => 'Nov 21, 2026', 'time' => '10:00 AM', 'duration' => '90 minutes', 'is_host' => false],
-];
-
-// Surf lessons this user is registered for
-$lessons = [
-    ['title' => 'First waves at Cowell',             'instructor' => 'Jordan Lee',  'date' => 'Nov 15, 2026', 'time' => '8:00 AM', 'level' => 'Beginner',     'duration' => '90 minutes'],
-    ['title' => 'Build your turns at Pleasure Point', 'instructor' => 'Alex Morgan', 'date' => 'Nov 22, 2026', 'time' => '7:30 AM', 'level' => 'Intermediate', 'duration' => '2 hours'],
-];
-
-// Community posts this user started
-$posts = [
-    ['title' => 'Anyone joining the Cowell cleanup on Saturday?', 'category' => 'General Discussion', 'date' => 'Nov 4, 2026',  'comments' => 3],
-    ['title' => 'Weekend surf meetup at Cowell?',                 'category' => 'Surf Meetups',       'date' => 'Oct 30, 2026', 'comments' => 6],
-];
-
-// Cleanup events this user is hosting
-$hostedEvents = [
-    ['title' => 'Cowell Beach morning cleanup', 'date' => 'Nov 14, 2026', 'time' => '9:00 AM', 'registered' => 18, 'capacity' => 30],
-    ['title' => 'Seabright shoreline sweep',    'date' => 'Nov 28, 2026', 'time' => '9:30 AM', 'registered' => 8,  'capacity' => 20],
-];
+// ---------- 1. Session and database ----------
+// session_start() must run before ANY html is sent. The session remembers
+// who is logged in by storing their user_id in $_SESSION['user_id'].
+session_start();
+require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
 
 // ---------- 2. Small helpers ----------
@@ -62,17 +17,278 @@ function e($text) {
     return htmlspecialchars((string) $text);
 }
 
-// Initials for the avatar circle, for example "Sam Rivera" -> "SR".
-$initials = '';
-foreach (explode(' ', $user['name']) as $part) {
-    $initials .= strtoupper(substr($part, 0, 1));
+// 90 -> "90 minutes", 120 -> "2 hours", 60 -> "1 hour"
+function formatDuration($minutes) {
+    $minutes = (int) $minutes;
+    if ($minutes % 60 === 0) {
+        $hours = $minutes / 60;
+        return $hours . ($hours === 1 ? ' hour' : ' hours');
+    }
+    return $minutes . ' minutes';
+}
+
+// '2026-11-28' -> "Nov 28, 2026"   and   '09:00:00' -> "9:00 AM"
+function formatDate($date) { return date('M j, Y', strtotime($date)); }
+function formatTime($time) { return date('g:i A', strtotime($time)); }
+
+
+// ---------- 3. Handle the forms (log in, sign up, log out) ----------
+// All three forms post back to this same page. A hidden input named
+// "action" tells us which form was sent.
+$loginError   = '';
+$signupErrors = [];
+$old          = [];   // what the user typed, so the form can be refilled after an error
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+
+    // Read a text field safely: always a trimmed string, even if missing
+    $field = function ($name) {
+        $value = $_POST[$name] ?? '';
+        return is_string($value) ? trim($value) : '';
+    };
+
+    if ($action === 'logout') {
+        $_SESSION = [];
+        session_destroy();
+        header('Location: account.php');
+        exit;
+    }
+
+    if ($action === 'login') {
+        $login    = $field('login');          // email OR username
+        $password = $_POST['password'] ?? '';
+        $old['login'] = $login;
+
+        $stmt = $pdo->prepare('SELECT user_id, password_hash FROM users WHERE email = ? OR username = ?');
+        $stmt->execute([$login, $login]);
+        $found = $stmt->fetch();
+
+        // password_verify() checks the typed password against the stored hash.
+        // Same message for "no such user" and "wrong password" so nobody can
+        // use this form to find out which emails have accounts.
+        if ($found && is_string($password) && password_verify($password, $found['password_hash'])) {
+            session_regenerate_id(true);   // new session id after login (prevents session fixation)
+            $_SESSION['user_id'] = (int) $found['user_id'];
+            header('Location: account.php');
+            exit;
+        }
+        $loginError = 'That email/username and password do not match.';
+    }
+
+    if ($action === 'signup') {
+        $displayName = $field('display_name');
+        $username    = $field('username');
+        $email       = $field('email');
+        $password    = $_POST['password'] ?? '';
+        $old = ['display_name' => $displayName, 'username' => $username, 'email' => $email];
+
+        if ($displayName === '' || strlen($displayName) > 80) {
+            $signupErrors[] = 'Enter your name (80 characters max).';
+        }
+        if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) {
+            $signupErrors[] = 'Username must be 3–30 letters, numbers, or underscores.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 120) {
+            $signupErrors[] = 'Enter a valid email address.';
+        }
+        if (!is_string($password) || strlen($password) < 8) {
+            $signupErrors[] = 'Password must be at least 8 characters.';
+        }
+
+        // Username and email must not already be taken
+        if (!$signupErrors) {
+            $stmt = $pdo->prepare('SELECT username, email FROM users WHERE username = ? OR email = ?');
+            $stmt->execute([$username, $email]);
+            foreach ($stmt->fetchAll() as $taken) {
+                if (strcasecmp($taken['username'], $username) === 0) {
+                    $signupErrors[] = 'That username is taken.';
+                }
+                if (strcasecmp($taken['email'], $email) === 0) {
+                    $signupErrors[] = 'An account with that email already exists.';
+                }
+            }
+        }
+
+        if (!$signupErrors) {
+            $stmt = $pdo->prepare('INSERT INTO users (username, display_name, email, password_hash) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$username, $displayName, $email, password_hash($password, PASSWORD_DEFAULT)]);
+
+            // Log the new user straight in
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = (int) $pdo->lastInsertId();
+            header('Location: account.php');
+            exit;
+        }
+    }
 }
 
 
-// ---------- 3. Start the page ----------
+// ---------- 4. Load the logged-in user's data ----------
+$user = null;
+if (isset($_SESSION['user_id'])) {
+    $userId = $_SESSION['user_id'];
+
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
+    $stmt->execute([$userId]);
+    $user = $stmt->fetch();
+
+    // The account was deleted while they were logged in: treat as logged out
+    if (!$user) {
+        $_SESSION = [];
+        session_destroy();
+    }
+}
+
+if ($user) {
+    // Numbers for the three stat cards at the top
+    $stmt = $pdo->prepare(
+        'SELECT (SELECT COUNT(*) FROM cleanup_signups      WHERE user_id   = ?) AS cleanups,
+                (SELECT COUNT(*) FROM lesson_registrations WHERE user_id   = ?) AS lessons,
+                (SELECT COUNT(*) FROM posts                WHERE author_id = ?) AS posts'
+    );
+    $stmt->execute([$userId, $userId, $userId]);
+    $counts = $stmt->fetch();
+    $stats = [
+        ['value' => $counts['cleanups'], 'label' => 'Cleanups attended'],
+        ['value' => $counts['lessons'],  'label' => 'Lessons registered for'],
+        ['value' => $counts['posts'],    'label' => 'Discussions created'],
+    ];
+
+    // Upcoming cleanups the user signed up for OR is hosting
+    $stmt = $pdo->prepare(
+        'SELECT c.title, s.name AS location, c.event_date, c.start_time, c.duration_minutes,
+                c.host_id = ? AS is_host
+         FROM cleanups c
+         JOIN spots s ON s.spot_id = c.spot_id
+         WHERE c.event_date >= CURDATE()
+           AND (c.host_id = ?
+                OR EXISTS (SELECT 1 FROM cleanup_signups cs WHERE cs.cleanup_id = c.cleanup_id AND cs.user_id = ?))
+         ORDER BY c.event_date, c.start_time'
+    );
+    $stmt->execute([$userId, $userId, $userId]);
+    $cleanups = $stmt->fetchAll();
+
+    // Upcoming surf lessons the user is registered for
+    $stmt = $pdo->prepare(
+        'SELECT l.title, l.instructor_name, l.lesson_date, l.start_time, l.skill_level, l.duration_minutes
+         FROM lessons l
+         JOIN lesson_registrations r ON r.lesson_id = l.lesson_id
+         WHERE r.user_id = ? AND l.lesson_date >= CURDATE()
+         ORDER BY l.lesson_date, l.start_time'
+    );
+    $stmt->execute([$userId]);
+    $lessons = $stmt->fetchAll();
+
+    // Community posts the user started, with their comment counts
+    $stmt = $pdo->prepare(
+        'SELECT p.title, cat.name AS category, p.created_at, COUNT(cm.comment_id) AS comments
+         FROM posts p
+         JOIN categories cat ON cat.category_id = p.category_id
+         LEFT JOIN comments cm ON cm.post_id = p.post_id
+         WHERE p.author_id = ?
+         GROUP BY p.post_id, p.title, cat.name, p.created_at
+         ORDER BY p.created_at DESC'
+    );
+    $stmt->execute([$userId]);
+    $posts = $stmt->fetchAll();
+
+    // Upcoming cleanups the user is hosting, with how many people signed up
+    $stmt = $pdo->prepare(
+        'SELECT c.title, c.event_date, c.start_time, c.max_participants, COUNT(cs.signup_id) AS registered
+         FROM cleanups c
+         LEFT JOIN cleanup_signups cs ON cs.cleanup_id = c.cleanup_id
+         WHERE c.host_id = ? AND c.event_date >= CURDATE()
+         GROUP BY c.cleanup_id, c.title, c.event_date, c.start_time, c.max_participants
+         ORDER BY c.event_date, c.start_time'
+    );
+    $stmt->execute([$userId]);
+    $hostedEvents = $stmt->fetchAll();
+
+    // Initials for the avatar circle, for example "Sam Rivera" -> "SR"
+    $initials = '';
+    foreach (preg_split('/\s+/', $user['display_name']) as $part) {
+        $initials .= strtoupper(substr($part, 0, 1));
+    }
+    $initials = substr($initials, 0, 2);
+}
+
+
+// ---------- 5. Start the page ----------
 require __DIR__ . '/../includes/header.php';
 ?>
 
+<?php if (!$user): ?>
+<!-- ===== Logged out: log in or quick sign up ===== -->
+<section class="account-page" aria-labelledby="account-title">
+  <div class="account-intro">
+    <h1 id="account-title">My Account</h1>
+    <p>Log in to see your cleanups, lessons, and posts, or create an account in a few seconds.</p>
+  </div>
+
+  <div class="auth-layout">
+    <form class="auth-card card" method="post" action="account.php" aria-labelledby="login-title">
+      <h2 id="login-title">Log in</h2>
+      <input type="hidden" name="action" value="login">
+
+      <?php if ($loginError): ?>
+        <p class="form-error" role="alert"><?= e($loginError) ?></p>
+      <?php endif; ?>
+
+      <div class="form-field">
+        <label for="login-name">Email or username</label>
+        <input id="login-name" name="login" type="text" autocomplete="username" required
+               value="<?= e($old['login'] ?? '') ?>">
+      </div>
+      <div class="form-field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Log in</button>
+    </form>
+
+    <form class="auth-card card" method="post" action="account.php" aria-labelledby="signup-title">
+      <h2 id="signup-title">New here? Sign up</h2>
+      <input type="hidden" name="action" value="signup">
+
+      <?php if ($signupErrors): ?>
+        <ul class="form-error" role="alert">
+          <?php foreach ($signupErrors as $error): ?>
+            <li><?= e($error) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+
+      <div class="form-field">
+        <label for="signup-name">Name</label>
+        <input id="signup-name" name="display_name" type="text" maxlength="80" autocomplete="name" required
+               value="<?= e($old['display_name'] ?? '') ?>">
+      </div>
+      <div class="form-field">
+        <label for="signup-username">Username</label>
+        <input id="signup-username" name="username" type="text" minlength="3" maxlength="30"
+               pattern="[A-Za-z0-9_]+" autocomplete="username" required
+               value="<?= e($old['username'] ?? '') ?>">
+      </div>
+      <div class="form-field">
+        <label for="signup-email">Email</label>
+        <input id="signup-email" name="email" type="email" maxlength="120" autocomplete="email" required
+               value="<?= e($old['email'] ?? '') ?>">
+      </div>
+      <div class="form-field">
+        <label for="signup-password">Password</label>
+        <input id="signup-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="meta">At least 8 characters.</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Create account</button>
+    </form>
+  </div>
+</section>
+
+<?php else: ?>
+<!-- ===== Logged in: the account dashboard ===== -->
 <section class="account-page" aria-labelledby="account-title">
   <div class="account-intro">
     <h1 id="account-title">My Account</h1>
@@ -84,13 +300,15 @@ require __DIR__ . '/../includes/header.php';
     <aside class="account-sidebar">
       <section class="profile-card card" aria-label="Profile">
         <div class="avatar" aria-hidden="true"><?= e($initials) ?></div>
-        <h2 class="profile-name"><?= e($user['name']) ?></h2>
+        <h2 class="profile-name"><?= e($user['display_name']) ?></h2>
         <p class="profile-username">@<?= e($user['username']) ?></p>
-        <?php if ($user['verified']): ?>
+        <?php if ($user['is_verified']): ?>
           <span class="verified-badge">✓ Verified</span>
         <?php endif; ?>
-        <p class="profile-bio"><?= e($user['bio']) ?></p>
-        <p class="meta">Member since <?= e($user['member_since']) ?></p>
+        <?php if ($user['bio']): ?>
+          <p class="profile-bio"><?= e($user['bio']) ?></p>
+        <?php endif; ?>
+        <p class="meta">Member since <?= e(date('F Y', strtotime($user['created_at']))) ?></p>
         <div class="card-actions">
           <button type="button" class="btn btn-secondary btn-small">Edit Profile</button>
         </div>
@@ -99,11 +317,14 @@ require __DIR__ . '/../includes/header.php';
       <section class="settings-card card" aria-labelledby="settings-title">
         <h2 id="settings-title">Account settings</h2>
         <p>Email: <?= e($user['email']) ?></p>
-        <p>Notifications: <?= e($user['notifications']) ?></p>
+        <p>Notifications: <?= $user['notifications_on'] ? 'Email enabled' : 'Off' ?></p>
         <div class="card-actions">
-          <button type="button" class="btn btn-secondary btn-small">Edit settings</button>
-          <button type="button" class="btn btn-secondary btn-small">Password</button>
-          <button type="button" class="btn btn-secondary btn-small">Log out</button>
+          <a class="btn btn-secondary btn-small" href="settings.php">Edit settings</a>
+          <a class="btn btn-secondary btn-small" href="settings.php#password">Password</a>
+          <form method="post" action="account.php">
+            <input type="hidden" name="action" value="logout">
+            <button type="submit" class="btn btn-secondary btn-small">Log out</button>
+          </form>
         </div>
       </section>
     </aside>
@@ -126,16 +347,20 @@ require __DIR__ . '/../includes/header.php';
           <?php foreach ($cleanups as $cleanup): ?>
             <article class="activity-item">
               <h3><?= e($cleanup['title']) ?></h3>
-              <p><?= e($cleanup['location']) ?> · <?= e($cleanup['date']) ?> · <?= e($cleanup['time']) ?></p>
+              <p><?= e($cleanup['location']) ?> · <?= e(formatDate($cleanup['event_date'])) ?> · <?= e(formatTime($cleanup['start_time'])) ?></p>
               <div class="item-bottom">
                 <p class="meta">
-                  Registered · <?= e($cleanup['duration']) ?>
-                  <?php if ($cleanup['is_host']): ?> · You are the host<?php endif; ?>
+                  <?= $cleanup['is_host'] ? 'You are the host' : 'Registered' ?> · <?= e(formatDuration($cleanup['duration_minutes'])) ?>
                 </p>
-                <button type="button" class="btn btn-secondary btn-small">Unregister</button>
+                <?php if (!$cleanup['is_host']): ?>
+                  <button type="button" class="btn btn-secondary btn-small">Unregister</button>
+                <?php endif; ?>
               </div>
             </article>
           <?php endforeach; ?>
+          <?php if (!$cleanups): ?>
+            <p class="empty-note">No upcoming cleanups. <a href="cleanups.php">Find one to join</a>.</p>
+          <?php endif; ?>
         </section>
 
         <!-- registered lessons -->
@@ -144,13 +369,16 @@ require __DIR__ . '/../includes/header.php';
           <?php foreach ($lessons as $lesson): ?>
             <article class="activity-item">
               <h3><?= e($lesson['title']) ?></h3>
-              <p><?= e($lesson['instructor']) ?> · <?= e($lesson['date']) ?> · <?= e($lesson['time']) ?></p>
+              <p><?= e($lesson['instructor_name']) ?> · <?= e(formatDate($lesson['lesson_date'])) ?> · <?= e(formatTime($lesson['start_time'])) ?></p>
               <div class="item-bottom">
-                <p class="meta">Registered · <?= e($lesson['level']) ?> · <?= e($lesson['duration']) ?></p>
+                <p class="meta">Registered · <?= e($lesson['skill_level']) ?> · <?= e(formatDuration($lesson['duration_minutes'])) ?></p>
                 <button type="button" class="btn btn-secondary btn-small">Unregister</button>
               </div>
             </article>
           <?php endforeach; ?>
+          <?php if (!$lessons): ?>
+            <p class="empty-note">No upcoming lessons. <a href="lessons.php">Browse surf lessons</a>.</p>
+          <?php endif; ?>
         </section>
 
         <!-- community posts -->
@@ -159,13 +387,16 @@ require __DIR__ . '/../includes/header.php';
           <?php foreach ($posts as $post): ?>
             <article class="activity-item">
               <h3><?= e($post['title']) ?></h3>
-              <p><?= e($post['category']) ?> · <?= e($post['date']) ?></p>
+              <p><?= e($post['category']) ?> · <?= e(formatDate($post['created_at'])) ?></p>
               <p class="meta">
-                <?= e($post['comments']) ?> comments ·
+                <?= e($post['comments']) ?> <?= $post['comments'] == 1 ? 'comment' : 'comments' ?> ·
                 <a href="community.php">View discussion</a>
               </p>
             </article>
           <?php endforeach; ?>
+          <?php if (!$posts): ?>
+            <p class="empty-note">You haven't posted yet. <a href="community.php">Start a discussion</a>.</p>
+          <?php endif; ?>
         </section>
 
         <!-- hosted events -->
@@ -174,17 +405,21 @@ require __DIR__ . '/../includes/header.php';
           <?php foreach ($hostedEvents as $event): ?>
             <article class="activity-item">
               <h3><?= e($event['title']) ?></h3>
-              <p><?= e($event['date']) ?> · <?= e($event['time']) ?> · Beach cleanup</p>
+              <p><?= e(formatDate($event['event_date'])) ?> · <?= e(formatTime($event['start_time'])) ?> · Beach cleanup</p>
               <p class="meta">
-                <?= e($event['registered']) ?> / <?= e($event['capacity']) ?> registered ·
+                <?= e($event['registered']) ?> / <?= e($event['max_participants']) ?> registered ·
                 <a href="cleanups.php">Manage event</a>
               </p>
             </article>
           <?php endforeach; ?>
+          <?php if (!$hostedEvents): ?>
+            <p class="empty-note">You aren't hosting any upcoming events.</p>
+          <?php endif; ?>
         </section>
       </div>
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
