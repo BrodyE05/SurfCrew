@@ -6,7 +6,11 @@ $pageCss     = 'lessons.css';
 require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
 session_start();
-$userId = $_SESSION['user_id'];
+$userId = $_SESSION['user_id'] ?? null;
+if (!$userId) {
+    header('Location: account.php');   // log in first
+    exit;
+}
 
 $skills = ['Beginner', 'Intermediate', 'Advanced'];
 $durations = [30 => '30 minutes', 60 => '1 hour', 90 => '1.5 hours', 120 => '2 hours'];
