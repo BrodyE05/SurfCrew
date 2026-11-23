@@ -3,30 +3,147 @@ $pageTitle   = 'SurfCrew - Community';
 $currentPage = 'community.php';
 $pageCss     = 'community.css';
 
-// DATABASE PLAN:
-//   Step 1. require __DIR__ . '/../includes/db.php';   // gives us $pdo
-//   Step 2. Replace $posts / $comments / $opened below with queries
-//           (filter by category, search text, and "my discussions").
-//   Step 3. Add post / comment submit and delete with INSERT / DELETE using $pdo.
-// UNTIL THEN: plain empty arrays, so the page shows its empty states.
+session_start();   // must run before any HTML, same as account.php
+require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
-$categories  = ['General Discussion', 'Surf Conditions', 'Local Knowledge', 'Crew Recruitment'];
-$currentUser = null; // Once the user is logged in, set this to the current user's username
+// Who is logged in? account.php stores their id in $_SESSION['user_id'].
+$currentUserId = $_SESSION['user_id'] ?? null;
+$currentUser   = null;   // their username, or null when logged out
+if ($currentUserId) {
+    $stmt = $pdo->prepare('SELECT username FROM users WHERE user_id = ?');
+    $stmt->execute([$currentUserId]);
+    $currentUser = $stmt->fetchColumn() ?: null;
+}
 
-// Each post:    ['id', 'user', 'title', 'body', 'date', 'comments']
-// Each comment: ['id', 'user', 'date', 'text']
-$posts    = [];
-$comments = [];
-$opened   = []; // The post currently open for viewing comments (same keys as a post)
+// Categories come from the database
+$categories = $pdo->query('SELECT name FROM categories ORDER BY category_id')
+                  ->fetchAll(PDO::FETCH_COLUMN);
 
-$active = $_GET['category'] ?? $categories[0];
+$active = $_GET['category'] ?? ($categories[0] ?? '');
 if (!in_array($active, $categories)) {
-    $active = $categories[0];
+    $active = $categories[0] ?? '';
 }
 
 $search   = trim($_GET['q'] ?? '');
 $mineOnly = isset($_GET['mine']);
 $openedId = (int)($_GET['post'] ?? 0);
+
+// ---------- Handle forms: new post, new comment, delete comment ----------
+// Forms post back to this page; we do the database work, then redirect so a
+// browser refresh can't submit the same form twice.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$currentUserId) {
+        header('Location: account.php');   // must be logged in
+        exit;
+    }
+
+    // Delete a comment: only the comment's own author can remove it
+    if (isset($_POST['delete_comment'])) {
+        $stmt = $pdo->prepare('DELETE FROM comments WHERE comment_id = ? AND author_id = ?');
+        $stmt->execute([(int)$_POST['delete_comment'], $currentUserId]);
+        header('Location: community.php?category=' . urlencode($active) . '&post=' . $openedId);
+        exit;
+    }
+
+    // Add a comment to the opened post
+    if (isset($_POST['comment'])) {
+        $text = trim($_POST['comment']);
+        if ($text !== '' && $openedId) {
+            $stmt = $pdo->prepare('SELECT 1 FROM posts WHERE post_id = ?');
+            $stmt->execute([$openedId]);
+            if ($stmt->fetchColumn()) {
+                $stmt = $pdo->prepare('INSERT INTO comments (post_id, author_id, body) VALUES (?, ?, ?)');
+                $stmt->execute([$openedId, $currentUserId, mb_substr($text, 0, 2000)]);
+            }
+        }
+        header('Location: community.php?category=' . urlencode($active) . '&post=' . $openedId);
+        exit;
+    }
+
+    // Create a new post from the pop-up
+    if (isset($_POST['title'], $_POST['body'])) {
+        $title    = trim($_POST['title']);
+        $body     = trim($_POST['body']);
+        $category = $_POST['category'] ?? '';
+
+        $stmt = $pdo->prepare('SELECT category_id FROM categories WHERE name = ?');
+        $stmt->execute([$category]);
+        $categoryId = $stmt->fetchColumn();
+
+        if ($title !== '' && strlen($title) <= 150 && $body !== '' && $categoryId) {
+            $stmt = $pdo->prepare('INSERT INTO posts (category_id, author_id, title, body) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$categoryId, $currentUserId, $title, $body]);
+            header('Location: community.php?category=' . urlencode($category) . '&post=' . $pdo->lastInsertId());
+            exit;
+        }
+        header('Location: community.php?category=' . urlencode($active));
+        exit;
+    }
+}
+
+// Posts in the active category (newest first), with a comment count
+$sql = "SELECT p.post_id AS id,
+               u.username AS `user`,
+               p.title,
+               p.body,
+               DATE_FORMAT(p.created_at, '%b %e, %Y') AS `date`,
+               COUNT(c.comment_id) AS comments
+        FROM posts p
+        JOIN categories cat ON cat.category_id = p.category_id
+        JOIN users u        ON u.user_id = p.author_id
+        LEFT JOIN comments c ON c.post_id = p.post_id
+        WHERE cat.name = :category";
+$params = [':category' => $active];
+
+if ($search !== '') {
+    $sql .= " AND (p.title LIKE :like_title OR p.body LIKE :like_body)";
+    $params[':like_title'] = '%' . $search . '%';
+    $params[':like_body']  = '%' . $search . '%';
+}
+if ($mineOnly) {
+    $sql .= " AND u.username = :me";
+    $params[':me'] = $currentUser ?? '';   // nobody logged in = no results
+}
+
+$sql .= " GROUP BY p.post_id, u.username, p.title, p.body, p.created_at
+          ORDER BY p.created_at DESC";
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// The opened post and its comments
+$opened   = [];
+$comments = [];
+if ($openedId) {
+    $stmt = $pdo->prepare(
+        "SELECT p.post_id AS id,
+                u.username AS `user`,
+                p.title,
+                p.body,
+                DATE_FORMAT(p.created_at, '%b %e, %Y') AS `date`
+         FROM posts p
+         JOIN users u ON u.user_id = p.author_id
+         WHERE p.post_id = :id"
+    );
+    $stmt->execute([':id' => $openedId]);
+    $opened = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    if ($opened) {
+        $stmt = $pdo->prepare(
+            "SELECT c.comment_id AS id,
+                    u.username AS `user`,
+                    DATE_FORMAT(c.created_at, '%b %e, %Y') AS `date`,
+                    c.body AS `text`
+             FROM comments c
+             JOIN users u ON u.user_id = c.author_id
+             WHERE c.post_id = :post_id
+             ORDER BY c.created_at"
+        );
+        $stmt->execute([':post_id' => $openedId]);
+        $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+}
 
 // Two-letter avatar text: Sam_Rivera -> SR
 function initials($name) {
@@ -119,7 +236,7 @@ require __DIR__ . '/../includes/header.php';
                                 <div><?= htmlspecialchars($c['text']) ?></div>
                             </div>
                             <?php if ($currentUser && $c['user'] === $currentUser): ?>
-                                <form method="post" action="">
+                                <form method="post" action="" onsubmit="return confirm('Delete this comment?');">
                                     <button type="submit" name="delete_comment" value="<?= (int)$c['id'] ?>"
                                             class="btn btn-danger">Delete</button>
                                 </form>
