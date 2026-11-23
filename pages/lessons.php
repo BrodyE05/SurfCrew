@@ -3,35 +3,23 @@ $pageTitle   = 'SurfCrew - Surf Lessons';
 $currentPage = 'lessons.php';
 $pageCss     = 'lessons.css';
 
-// Spots for the "Surf spot" dropdowns. These spot_id values match sample_data.sql.
-// Replace this array with the query SELECT spot_id, name FROM spots ORDER BY name
-// once this page is connected to the database.
-$spots = [
-    ['spot_id' => 1, 'name' => 'Cowell Beach'],
-    ['spot_id' => 2, 'name' => 'Steamer Lane'],
-    ['spot_id' => 3, 'name' => 'Pleasure Point'],
-];
-
 require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
 $userId = 1;
 
-
 $skills = ['Beginner', 'Intermediate', 'Advanced'];
 $durations = [30 => '30 minutes', 60 => '1 hour', 90 => '1.5 hours', 120 => '2 hours'];
-
-function e($text){
-    return htmlspecialchars((string)$text);
-
+function e($text) {
+    return htmlspecialchars((string) $text);
 }
 
-function formatDuration($minutes){
-    $minutes = (int)$minutes;
-    if ($minutes % 60 == 0) {
-        $h = $minutes /60;
-        return $h . ($h == 1 ? ' hour' : ' hours');
-        }
-        return $minutes . ' minutes';
+function formatDuration($minutes) {
+    $minutes = (int) $minutes;
+    if ($minutes % 60 === 0) {
+        $h = $minutes / 60;
+        return $h . ($h === 1 ? ' hour' : ' hours');
+    }
+    return $minutes . ' minutes';
 }
 
 function validDate($s) {
@@ -54,11 +42,15 @@ $messages = [
 $flash = $messages[$_GET['msg'] ?? ''] ?? null;
 
 
-// ---------- 2. QUERY 1 (read): who is the current user? ----------
-// Used to prefill the instructor name and to check "Hosting requires a verified account".
-$stmt = $pdo->prepare('SELECT full_name, is_verified FROM users WHERE user_id = ?');
+// ---------- 2. QUERY 1 and QUERY 2 (reads): the current user and the surf spots ----------
+// QUERY 1: used to prefill the instructor name and to check "Hosting requires a verified account".
+$stmt = $pdo->prepare('SELECT display_name, is_verified FROM users WHERE user_id = ?');
 $stmt->execute([$userId]);
-$me = $stmt->fetch() ?: ['full_name' => '', 'is_verified' => 0];
+$me = $stmt->fetch() ?: ['display_name' => '', 'is_verified' => 0];
+
+// QUERY 2: the Location drop-down in the host form. A lesson is tied to a spot (spot_id).
+$spots   = $pdo->query('SELECT spot_id, name, city FROM spots ORDER BY name')->fetchAll();
+$spotIds = array_map('intval', array_column($spots, 'spot_id'));
 
 
 // ---------- 3. Forms (POST): register for a lesson, host a lesson ----------
@@ -71,22 +63,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'register') {
         $lessonId = (int) ($_POST['lesson_id'] ?? 0);
 
-        // QUERY 2 (insert): one guarded INSERT ... SELECT. The row is only added if the
+        // QUERY 3 (insert): one guarded INSERT ... SELECT. The row is only added if the
         // registration deadline has not passed AND there is still room, so the capacity
-        // check and the insert happen together.
+        // check and the insert happen together. UNIQUE (lesson_id, user_id) blocks double sign-ups.
         $stmt = $pdo->prepare(
-            'INSERT INTO lesson_registrations (user_id, lesson_id)
-             SELECT ?, l.lesson_id
-             FROM surf_lessons l
+            'INSERT INTO lesson_registrations (lesson_id, user_id)
+             SELECT l.lesson_id, ?
+             FROM lessons l
              WHERE l.lesson_id = ?
                AND l.registration_deadline >= CURDATE()
-               AND (SELECT COUNT(*) FROM lesson_registrations r WHERE r.lesson_id = l.lesson_id) < l.capacity'
+               AND (SELECT COUNT(*) FROM lesson_registrations r WHERE r.lesson_id = l.lesson_id) < l.max_participants'
         );
         try {
             $stmt->execute([$userId, $lessonId]);
             $msg = $stmt->rowCount() === 1 ? 'registered' : 'unavailable';
         } catch (PDOException $ex) {
-            if (($ex->errorInfo[1] ?? 0) == 1062) {   // duplicate (user_id, lesson_id)
+            if (($ex->errorInfo[1] ?? 0) == 1062) {   // duplicate (lesson_id, user_id)
                 $msg = 'already';
             } else {
                 throw $ex;
@@ -99,7 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'host') {
         $old = [
             'title'       => trim($_POST['title'] ?? ''),
-            'location'    => trim($_POST['location'] ?? ''),
+            'instructor'  => trim($_POST['instructor_name'] ?? ''),
+            'spot_id'     => (int) ($_POST['spot_id'] ?? 0),
             'lesson_date' => trim($_POST['lesson_date'] ?? ''),
             'start_time'  => trim($_POST['start_time'] ?? ''),
             'duration'    => (int) ($_POST['duration'] ?? 0),
@@ -109,32 +102,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'description' => trim($_POST['description'] ?? ''),
         ];
 
-        if (!$me['is_verified'])                                   $errors[] = 'Hosting requires a verified account.';
-        if ($old['title'] === '' || strlen($old['title']) > 120)  $errors[] = 'Enter a lesson title (up to 120 characters).';
-        if ($old['location'] === '' || strlen($old['location']) > 150) $errors[] = 'Enter a location (up to 150 characters).';
-        if (!validDate($old['lesson_date']))                       $errors[] = 'Choose a valid lesson date.';
-        elseif ($old['lesson_date'] < date('Y-m-d'))               $errors[] = 'The lesson date cannot be in the past.';
-        if (!validTime($old['start_time']))                        $errors[] = 'Choose a start time.';
-        if (!isset($durations[$old['duration']]))                  $errors[] = 'Choose a duration.';
-        if (!in_array($old['skill'], $skills, true))               $errors[] = 'Choose a skill level.';
-        if ($old['capacity'] < 1 || $old['capacity'] > 8)          $errors[] = 'Maximum participants must be between 1 and 8.';
-        if (!validDate($old['deadline']))                          $errors[] = 'Choose a valid registration deadline.';
+        if (!$me['is_verified'])                                       $errors[] = 'Hosting requires a verified account.';
+        if ($old['title'] === '' || strlen($old['title']) > 120)      $errors[] = 'Enter a lesson title (up to 120 characters).';
+        if ($old['instructor'] === '' || strlen($old['instructor']) > 80) $errors[] = 'Enter the instructor name (up to 80 characters).';
+        if (!in_array($old['spot_id'], $spotIds, true))                $errors[] = 'Choose a location.';
+        if (!validDate($old['lesson_date']))                           $errors[] = 'Choose a valid lesson date.';
+        elseif ($old['lesson_date'] < date('Y-m-d'))                   $errors[] = 'The lesson date cannot be in the past.';
+        if (!validTime($old['start_time']))                            $errors[] = 'Choose a start time.';
+        if (!isset($durations[$old['duration']]))                      $errors[] = 'Choose a duration.';
+        if (!in_array($old['skill'], $skills, true))                   $errors[] = 'Choose a skill level.';
+        if ($old['capacity'] < 1 || $old['capacity'] > 8)              $errors[] = 'Maximum participants must be between 1 and 8.';
+        if (!validDate($old['deadline']))                              $errors[] = 'Choose a valid registration deadline.';
         elseif (validDate($old['lesson_date']) && $old['deadline'] > $old['lesson_date'])
-                                                                   $errors[] = 'The registration deadline cannot be after the lesson date.';
-        if ($old['description'] === '')                            $errors[] = 'Add a short description.';
+                                                                       $errors[] = 'The registration deadline cannot be after the lesson date.';
+        if ($old['description'] === '')                                $errors[] = 'Add a short description.';
 
         if (!$errors) {
-            // QUERY 3 (insert): host a lesson. The instructor is the logged-in user (host_id),
-            // so the name is read from users and never stored twice.
+            // QUERY 4 (insert): host a lesson. host_id is the logged-in user.
             $stmt = $pdo->prepare(
-                'INSERT INTO surf_lessons
-                   (host_id, title, location, lesson_date, start_time, duration_minutes,
-                    skill_level, capacity, registration_deadline, description)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO lessons
+                   (host_id, spot_id, title, instructor_name, lesson_date, start_time,
+                    duration_minutes, skill_level, max_participants, registration_deadline, description)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
-                $userId, $old['title'], $old['location'], $old['lesson_date'], $old['start_time'],
-                $old['duration'], $old['skill'], $old['capacity'], $old['deadline'], $old['description'],
+                $userId, $old['spot_id'], $old['title'], $old['instructor'], $old['lesson_date'],
+                $old['start_time'], $old['duration'], $old['skill'], $old['capacity'],
+                $old['deadline'], $old['description'],
             ]);
             header('Location: lessons.php?tab=hosted&msg=hosted');   // redirect so a refresh cannot post twice
             exit;
@@ -148,38 +142,39 @@ $tab      = (($_GET['tab'] ?? 'available') === 'hosted') ? 'hosted' : 'available
 $location = trim($_GET['location'] ?? 'Santa Cruz, CA');
 $date     = trim($_GET['date'] ?? '');
 $skill    = trim($_GET['skill'] ?? '');
-if (!validDate($date))              $date  = '';
+if (!validDate($date))                $date  = '';
 if (!in_array($skill, $skills, true)) $skill = '';
 
-// "Santa Cruz, CA" should still match "Cowell Beach, Santa Cruz": drop a trailing ", CA".
+// "Santa Cruz, CA" should still match the city "Santa Cruz": drop a trailing ", CA".
 $needle = trim(preg_replace('/,\s*[A-Za-z]{2}$/', '', $location));
+$like   = '%' . $needle . '%';
 
 
-// ---------- 5. QUERY 4 / QUERY 5 (read): the lesson list ----------
+// ---------- 5. QUERY 5 / QUERY 6 (reads): the lesson list ----------
 if ($tab === 'available') {
-    // QUERY 4: all lessons that match the filters, with instructor name and how many
-    // people are registered. spots left = capacity - registered_count (calculated, not stored).
-    $sql = 'SELECT l.lesson_id, l.title, u.full_name AS instructor, l.location,
+    // QUERY 5: all lessons that match the filters, with the spot name and how many people
+    // are registered. spots left = max_participants - registered_count (calculated, not stored).
+    $sql = 'SELECT l.lesson_id, l.title, l.instructor_name, s.name AS spot_name, s.city,
                    l.lesson_date, l.start_time, l.duration_minutes, l.skill_level,
-                   l.capacity, l.registration_deadline,
+                   l.max_participants, l.registration_deadline,
                    (SELECT COUNT(*) FROM lesson_registrations r WHERE r.lesson_id = l.lesson_id) AS registered_count,
                    EXISTS (SELECT 1 FROM lesson_registrations x
                            WHERE x.lesson_id = l.lesson_id AND x.user_id = ?) AS registered
-            FROM surf_lessons l
-            JOIN users u ON u.user_id = l.host_id
-            WHERE l.location LIKE ?';
-    $params = [$userId, '%' . $needle . '%'];
+            FROM lessons l
+            JOIN spots s ON s.spot_id = l.spot_id
+            WHERE (s.name LIKE ? OR s.city LIKE ?)';
+    $params = [$userId, $like, $like];
     if ($date !== '')  { $sql .= ' AND l.lesson_date = ?';  $params[] = $date; }
     if ($skill !== '') { $sql .= ' AND l.skill_level = ?';  $params[] = $skill; }
     $sql .= ' ORDER BY l.lesson_date, l.start_time';
 } else {
-    // QUERY 5: lessons the current user is hosting, with how many people have registered.
-    $sql = 'SELECT l.lesson_id, l.title, u.full_name AS instructor, l.location,
+    // QUERY 6: lessons the current user is hosting, with how many people have registered.
+    $sql = 'SELECT l.lesson_id, l.title, l.instructor_name, s.name AS spot_name, s.city,
                    l.lesson_date, l.start_time, l.duration_minutes, l.skill_level,
-                   l.capacity, l.registration_deadline,
+                   l.max_participants, l.registration_deadline,
                    (SELECT COUNT(*) FROM lesson_registrations r WHERE r.lesson_id = l.lesson_id) AS registered_count
-            FROM surf_lessons l
-            JOIN users u ON u.user_id = l.host_id
+            FROM lessons l
+            JOIN spots s ON s.spot_id = l.spot_id
             WHERE l.host_id = ?
             ORDER BY l.lesson_date, l.start_time';
     $params = [$userId];
@@ -192,11 +187,10 @@ $count      = count($lessons);
 $countLabel = $count . ($count === 1 ? ' lesson' : ' lessons');
 $today      = date('Y-m-d');
 
-
-require __DIR__ . '/../includes/header.php'; 
+require __DIR__ . '/../includes/header.php';
 ?>
 
-<section class ="lesson-page" aria-labelledby="lesson-title">
+<section class="lesson-page" aria-labelledby="lesson-title">
     <div class="lesson-intro">
         <div>
             <h1 id="lesson-title">Surf Lessons</h1>
@@ -205,15 +199,15 @@ require __DIR__ . '/../includes/header.php';
         <a class="btn btn-primary host-top-button" href="#host-lesson">Host a Surf Lesson</a>
     </div>
 
-    <form class="lesson-filters" method="GET" action="lessons.php" aria-label="Find surf lessons" onsubmit="return false;">
+    <form class="lesson-filters" method="get" action="lessons.php" aria-label="Find surf lessons">
         <div class="field">
             <label for="filter-location">Location</label>
-            <input type="text" id="filter-location" name="location" type="text" value="Santa Cruz, CA">
+            <input type="text" id="filter-location" name="location" value="<?= e($location) ?>">
         </div>
-        
+
         <div class="field">
             <label for="filter-date">Date</label>
-            <input id="filter-date" name="date" type="date" value="<?= e($date) ?>" >
+            <input type="date" id="filter-date" name="date" value="<?= e($date) ?>">
         </div>
 
         <div class="field">
@@ -227,8 +221,8 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="filter-actions">
-            <button class="btn btn-secondary" type="button">Apply filters</button>
-            <button class="btn btn-secondary" type="reset">Reset</button>
+            <button class="btn btn-secondary" type="submit">Apply filters</button>
+            <a class="btn btn-secondary" href="lessons.php">Reset</a>
         </div>
     </form>
 
@@ -238,17 +232,17 @@ require __DIR__ . '/../includes/header.php';
         <p class="form-message <?= e($flash[0]) ?>"><?= e($flash[1]) ?></p>
     <?php endif; ?>
 
-    <div class="lessons-columns">
+    <div class="lesson-columns">
         <section class="lessons-column" aria-labelledby="lessons-title">
             <div class="lessons-toolbar">
                 <div class="lessons-heading">
                     <h2 id="lessons-title"><?= $tab === 'hosted' ? 'Hosted Lessons' : 'Available Lessons' ?></h2>
-                    <div class="lessons-tab" aria-label="Lesson categories">
-                         <a class="lesson-tab <?= $tab === 'available' ? 'active' : '' ?>" href="lessons.php">Available</a>
+                    <div class="lesson-tabs" aria-label="Lesson categories">
+                        <a class="lesson-tab <?= $tab === 'available' ? 'active' : '' ?>" href="lessons.php">Available</a>
                         <a class="lesson-tab <?= $tab === 'hosted' ? 'active' : '' ?>" href="lessons.php?tab=hosted">Hosted</a>
                     </div>
                 </div>
-                <p class="lesson-sort"><?= e($countLabel) ?> . Soonest first</p>
+                <p class="lesson-sort"><?= e($countLabel) ?> · Soonest first</p>
             </div>
 
             <?php if ($tab === 'available'): ?>
@@ -264,25 +258,19 @@ require __DIR__ . '/../includes/header.php';
                 </p>
             <?php endif; ?>
 
-
-            <div class="lesson-info card">
-                <h3>Before you register</h3>
-                <p>Choose your skill level and contact the instructor about equipment, meeting details, and any payment arrangements.</p>
-            </div>
-
             <?php foreach ($lessons as $lesson): ?>
-                 <?php
-                    $spotsLeft = (int) $lesson['capacity'] - (int) $lesson['registered_count'];
+                <?php
+                    $spotsLeft = (int) $lesson['max_participants'] - (int) $lesson['registered_count'];
                     $closed    = $lesson['registration_deadline'] < $today;
                 ?>
                 <article class="lesson-item card">
-                  <h3><?= e($lesson['title']) ?></h3>
-                    <p>Instructor: <?= e($lesson['instructor']) ?> · <?= e($lesson['location']) ?></p>
+                    <h3><?= e($lesson['title']) ?></h3>
+                    <p>Instructor: <?= e($lesson['instructor_name']) ?> · <?= e($lesson['spot_name']) ?>, <?= e($lesson['city']) ?></p>
                     <p><?= e(date('M j, Y', strtotime($lesson['lesson_date']))) ?> · <?= e(date('g:i A', strtotime($lesson['start_time']))) ?> · <?= e(formatDuration($lesson['duration_minutes'])) ?></p>
                     <?php if ($tab === 'hosted'): ?>
-                        <p>Skill level: <?= e($lesson['skill_level']) ?> · <?= e($lesson['registered_count']) ?> of <?= e($lesson['capacity']) ?> registered</p>
+                        <p>Skill level: <?= e($lesson['skill_level']) ?> · <?= e($lesson['registered_count']) ?> of <?= e($lesson['max_participants']) ?> registered</p>
                     <?php else: ?>
-                        <p>Skill level: <?= e($lesson['skill_level']) ?> · <?= e($spotsLeft) ?> of <?= e($lesson['capacity']) ?> spots available</p>
+                        <p>Skill level: <?= e($lesson['skill_level']) ?> · <?= e($spotsLeft) ?> of <?= e($lesson['max_participants']) ?> spots available</p>
                     <?php endif; ?>
 
                     <div class="lesson-bottom">
@@ -311,7 +299,7 @@ require __DIR__ . '/../includes/header.php';
             <h2 id="host-title">Host a Surf Lesson</h2>
             <p class="verification-note">Hosting requires a verified account.</p>
 
-             <?php if ($errors): ?>
+            <?php if ($errors): ?>
                 <div class="form-message error">
                     <?php foreach ($errors as $err): ?>
                         <p><?= e($err) ?></p>
@@ -328,11 +316,16 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="field">
                     <label for="instructor-name">Instructor name</label>
-                    <input type="text" id="instructor-name" value="<?= e($me['full_name']) ?>" readonly>
+                    <input type="text" id="instructor-name" name="instructor_name" maxlength="80" placeholder="Your full name" value="<?= e($old['instructor'] ?? $me['display_name']) ?>" required>
                 </div>
                 <div class="field">
-                    <label for="lesson-location">Location</label>
-                    <input type="text" id="lesson-location" name="location" placeholder="Beach / meeting point" required>
+                    <label for="lesson-spot">Location</label>
+                    <select id="lesson-spot" name="spot_id" required>
+                        <option value="">Select a surf spot</option>
+                        <?php foreach ($spots as $spot): ?>
+                            <option value="<?= (int) $spot['spot_id'] ?>" <?= ((int) ($old['spot_id'] ?? 0)) === (int) $spot['spot_id'] ? 'selected' : '' ?>><?= e($spot['name']) ?>, <?= e($spot['city']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="lesson-date">Date</label>
