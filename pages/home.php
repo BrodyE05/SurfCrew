@@ -94,12 +94,6 @@ require __DIR__ . '/../includes/header.php';
 
 
     <!--  B. SEARCH  -->
-    <!-- method="get" puts the search text in the URL (?q=cowell), which PHP reads
-         as $_GET['q']. action="home.php" sends the form back to this same page.
-         The <label for="q"> is tied to the input with id="q", so clicking the
-         label focuses the box (it also helps screen readers).
-         value="..." puts the typed text back in the box after searching.
-         htmlspecialchars() makes sure odd characters can't break the page. -->
     <form class="spot-search" method="get" action="home.php">
         <div class="field">
             <label for="q">Search surf spots by name or location</label>
