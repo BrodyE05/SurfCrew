@@ -5,7 +5,8 @@ $pageCss     = 'lessons.css';
 
 require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
-$userId = 1;
+session_start();
+$userId = $_SESSION['user_id'];
 
 $skills = ['Beginner', 'Intermediate', 'Advanced'];
 $durations = [30 => '30 minutes', 60 => '1 hour', 90 => '1.5 hours', 120 => '2 hours'];
@@ -17,7 +18,7 @@ function formatDuration($minutes) {
     $minutes = (int) $minutes;
     if ($minutes % 60 === 0) {
         $h = $minutes / 60;
-        return $h . ($h === 1 ? ' hour' : ' hours');
+        return $h . ($h == 1 ? ' hour' : ' hours');
     }
     return $minutes . ' minutes';
 }
