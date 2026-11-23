@@ -169,6 +169,62 @@
   margin-bottom: 0;
 }
 
+.empty-note {
+  color: var(--text-muted);
+  line-height: 1.5;
+  padding-bottom: 14px;
+}
+
+.empty-note a {
+  color: var(--text-muted);
+}
+
+/* log in and sign up cards (shown when logged out) */
+.auth-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 420px));
+  gap: 26px;
+  align-items: start;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 22px;
+}
+
+.account-page .auth-card h2 {
+  margin-bottom: 0;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-weight: bold;
+}
+
+.auth-card .btn {
+  align-self: flex-start;
+}
+
+.form-error {
+  background: #fbeaea;
+  border: 1px solid #c0504d;
+  border-radius: var(--radius-sm);
+  color: #8a1f1f;
+  line-height: 1.5;
+  padding: 10px 12px;
+}
+
+ul.form-error {
+  padding-left: 30px;
+}
+
 /* responsive layout */
 @media (max-width: 1100px) {
   .activity-grid {
@@ -177,7 +233,8 @@
 }
 
 @media (max-width: 800px) {
-  .account-layout {
+  .account-layout,
+  .auth-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -199,4 +256,36 @@
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+/* settings page */
+.back-link {
+  margin-bottom: 12px;
+}
+
+.account-intro .back-link a {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.checkbox-field {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  line-height: 1.4;
+}
+
+.checkbox-field input {
+  accent-color: var(--gold);
+  height: 18px;
+  width: 18px;
+}
+
+.form-success {
+  background: #eaf5ea;
+  border: 1px solid #4d8a50;
+  border-radius: var(--radius-sm);
+  color: #1f5a22;
+  line-height: 1.5;
+  padding: 10px 12px;
 }
