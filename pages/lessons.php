@@ -237,12 +237,12 @@ require __DIR__ . '/../includes/header.php';
         <p class="form-message <?= e($flash[0]) ?>"><?= e($flash[1]) ?></p>
     <?php endif; ?>
 
-    <div class="lesson-columns">
+    <div class="lessons-columns">
         <section class="lessons-column" aria-labelledby="lessons-title">
             <div class="lessons-toolbar">
                 <div class="lessons-heading">
                     <h2 id="lessons-title"><?= $tab === 'hosted' ? 'Hosted Lessons' : 'Available Lessons' ?></h2>
-                    <div class="lesson-tabs" aria-label="Lesson categories">
+                    <div class="lessons-tab" aria-label="Lesson categories">
                         <a class="lesson-tab <?= $tab === 'available' ? 'active' : '' ?>" href="lessons.php">Available</a>
                         <a class="lesson-tab <?= $tab === 'hosted' ? 'active' : '' ?>" href="lessons.php?tab=hosted">Hosted</a>
                     </div>
