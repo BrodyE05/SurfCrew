@@ -236,17 +236,21 @@ if ($user) {
     $stmt->execute([$userId]);
     $lessons = $stmt->fetchAll();
 
-    // Community posts the user started, with their comment counts
+    // Posts the user wrote or commented on, with each post's comment count
     $stmt = $pdo->prepare(
         'SELECT p.post_id, p.title, cat.name AS category, p.created_at, COUNT(cm.comment_id) AS comments
          FROM posts p
          JOIN categories cat ON cat.category_id = p.category_id
          LEFT JOIN comments cm ON cm.post_id = p.post_id
          WHERE p.author_id = ?
+            OR EXISTS (
+                 SELECT 1 FROM comments mine
+                 WHERE mine.post_id = p.post_id AND mine.author_id = ?
+            )
          GROUP BY p.post_id, p.title, cat.name, p.created_at
          ORDER BY p.created_at DESC'
     );
-    $stmt->execute([$userId]);
+    $stmt->execute([$userId, $userId]);
     $posts = $stmt->fetchAll();
 
     // Upcoming cleanups the user is hosting, with how many people signed up
@@ -260,6 +264,17 @@ if ($user) {
     );
     $stmt->execute([$userId]);
     $hostedEvents = $stmt->fetchAll();
+
+    $stmt = $pdo->prepare(
+        'SELECT l.lesson_id, l.title, s.name AS spot_name, l.instructor_name,
+                l.lesson_date, l.start_time, l.skill_level, l.duration_minutes
+         FROM lessons l
+         JOIN spots s ON s.spot_id = l.spot_id
+         WHERE l.host_id = ? AND l.lesson_date >= CURDATE()
+         ORDER BY l.lesson_date, l.start_time'
+    );
+    $stmt->execute([$userId]);
+    $hostedLessons = $stmt->fetchAll();
 
     // Initials for the avatar circle, for example "Sam Rivera" -> "SR"
     $initials = '';
@@ -489,17 +504,33 @@ require __DIR__ . '/../includes/header.php';
         <!-- hosted events -->
         <section class="activity-card card" aria-labelledby="hosted-title">
           <h2 id="hosted-title">Events hosted</h2>
-          <?php foreach ($hostedEvents as $event): ?>
-            <article class="activity-item">
-              <h3><?= e($event['title']) ?></h3>
-              <p><?= e(formatDate($event['event_date'])) ?> · <?= e(formatTime($event['start_time'])) ?> · Beach cleanup</p>
-              <p class="meta">
-                <?= e($event['registered']) ?> / <?= e($event['max_participants']) ?> registered ·
-                <a href="cleanups.php?view=hosted">Manage event</a>
-              </p>
-            </article>
-          <?php endforeach; ?>
-          <?php if (!$hostedEvents): ?>
+          <?php if ($hostedEvents): ?>
+            <h3 class="hosted-group">Beach cleanups</h3>
+            <?php foreach ($hostedEvents as $event): ?>
+              <article class="activity-item">
+                <h3><?= e($event['title']) ?></h3>
+                <p><?= e(formatDate($event['event_date'])) ?> · <?= e(formatTime($event['start_time'])) ?> · Beach cleanup</p>
+                <p class="meta">
+                  <?= e($event['registered']) ?> / <?= e($event['max_participants']) ?> registered ·
+                  <a href="cleanups.php?view=hosted">Manage event</a>
+                </p>
+              </article>
+            <?php endforeach; ?>
+          <?php endif; ?>
+          <?php if ($hostedLessons): ?>
+            <h3 class="hosted-group">Surf lessons</h3>
+            <?php foreach ($hostedLessons as $lesson): ?>
+              <article class="activity-item">
+                <h3><?= e($lesson['title']) ?></h3>
+                <p><?= e($lesson['instructor_name']) ?> · <?= e($lesson['spot_name']) ?> · <?= e(formatDate($lesson['lesson_date'])) ?> · <?= e(formatTime($lesson['start_time'])) ?></p>
+                <p class="meta">
+                  <?= e($lesson['skill_level']) ?> · <?= e(formatDuration($lesson['duration_minutes'])) ?> ·
+                  <a href="lessons.php?tab=hosted">Manage</a>
+                </p>
+              </article>
+            <?php endforeach; ?>
+          <?php endif; ?>
+          <?php if (!$hostedEvents && !$hostedLessons): ?>
             <p class="empty-note">You aren't hosting any upcoming events.</p>
           <?php endif; ?>
         </section>
