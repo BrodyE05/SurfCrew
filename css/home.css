@@ -67,7 +67,7 @@
   
   /* ---------- C. Map + list ----------
      CSS grid makes two columns. `2fr 1fr` means the map column gets twice
-     the width of the list column, like in the Figma. */
+     the width of the list column*/
   .map-and-spots {
     align-items: start;     /* each column is only as tall as its own content */
     display: grid;
@@ -217,9 +217,9 @@
   }
   
   
-  /* ---------- Small screens (optional) ----------
-     Under 900px wide, stack everything in a single column. You can delete
-     this block if you only care about desktop. */
+  /* ---------- Small screens  ----------
+     Under 900px wide, stack everything in a single column.
+  */
   @media (max-width: 900px) {
     .map-and-spots,
     .involved-grid {
