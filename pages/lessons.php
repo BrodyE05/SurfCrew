@@ -71,8 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $returnTab = (($_POST['return_tab'] ?? '') === 'hosted') ? 'hosted' : 'available';
     $returnLocation = (int) ($_POST['return_location'] ?? 0);
-    $returnDate = trim($_POST['return_date'] ?? '');
-    $returnSkill = trim($_POST['return_skill'] ?? '');
+    $rawReturnDate = $_POST['return_date'] ?? '';
+    $returnDate = is_string($rawReturnDate) ? trim($rawReturnDate) : '';
+    $rawReturnSkill = $_POST['return_skill'] ?? '';
+    $returnSkill = is_string($rawReturnSkill) ? trim($rawReturnSkill) : '';
     if (!validDate($returnDate))                $returnDate = '';
     if (!in_array($returnSkill, $skills, true)) $returnSkill = '';
     if ($returnLocation < 1 || !in_array($returnLocation, $spotIds, true)) $returnLocation = 0;
@@ -186,8 +188,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tab      = (($_GET['tab'] ?? 'available') === 'hosted') ? 'hosted' : 'available';
 $rawLocation = $_GET['location'] ?? '0';
 $location = is_string($rawLocation) ? (int) $rawLocation : 0;
-$date     = trim($_GET['date'] ?? '');
-$skill    = trim($_GET['skill'] ?? '');
+$rawDate  = $_GET['date'] ?? '';
+$date     = is_string($rawDate) ? trim($rawDate) : '';
+$rawSkill = $_GET['skill'] ?? '';
+$skill    = is_string($rawSkill) ? trim($rawSkill) : '';
 if (!validDate($date))                $date  = '';
 if (!in_array($skill, $skills, true)) $skill = '';
 if ($location < 1 || !in_array($location, $spotIds, true)) $location = 0;
