@@ -101,20 +101,10 @@
     font-size: 13px;
   }
   
-  /* Leaflet needs a fixed height, or the map has no height and disappears.
-     Flexbox centers the temporary "Map coming soon" text inside the box. */
+  /* Leaflet needs a fixed height, or the map has no height and disappears. */
   #map {
-    align-items: center;
-    display: flex;
     height: 324px;
-    justify-content: center;
-  }
-  
-  /* Temporary text. Leaflet replaces the contents of #map, so this
-     disappears on its own once the map is added. */
-  .map-placeholder {
-    color: var(--text-muted);
-    font-size: 14px;
+    width: 100%;
   }
   
   /* FOR LATER (JavaScript map): the numbered circles on the map. Nothing uses
