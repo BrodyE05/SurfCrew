@@ -53,15 +53,6 @@ C:\xampp\mysql\bin\mysql.exe -u root -e "source database/sample_data.sql"
 
 **Always run `schema.sql` before `sample_data.sql`.** To reload from scratch, run both again in that order.
 
-### Move the sample events to December 19
-
-The sample events have fixed dates in November and December. After every import of `sample_data.sql`, run this in the phpMyAdmin **SQL** tab (with the `surfcrew` database selected) so every lesson and cleanup is on December 19, 2026, with registration open until December 17:
-
-```sql
-UPDATE cleanups SET event_date  = '2026-12-19', registration_deadline = '2026-12-17';
-UPDATE lessons  SET lesson_date = '2026-12-19', registration_deadline = '2026-12-17';
-```
-
 Start times are unchanged. Any event you create yourself later is also moved if you run this again.
 
 ## 4. Add your database settings
@@ -148,7 +139,6 @@ Check each item. Log in as Sam Rivera unless stated.
 | `config/config.php is missing` | Run `Copy-Item config\config.example.php config\config.php`. |
 | "Access denied" or "Unknown database" | Check `config/config.php`, and make sure MySQL is running and `schema.sql` was imported. |
 | "could not find driver" | Enable `extension=pdo_mysql` in `C:\xampp\php\php.ini` and restart the server. |
-| Lessons or cleanups missing from lists | The sample dates are in the past. Run the December 19 date SQL above. |
 | Map is gray or empty | Check your internet connection. The map library and tiles load from the web. |
 | Changes to CSS do not appear | Hard refresh with Ctrl + F5. |
 | Port 8000 is already in use | Use another port, for example `php.exe -S localhost:8080`, and change the URL to match. |

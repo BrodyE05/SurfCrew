@@ -30,9 +30,9 @@ INSERT INTO spots (spot_id, name, city, latitude, longitude, distance_miles, wav
 -- cleanups (hosts are verified users; meeting details go in description)
 -- ---------------------------------------------------------------
 INSERT INTO cleanups (cleanup_id, host_id, spot_id, title, event_date, start_time, duration_minutes, max_participants, registration_deadline, description) VALUES
-  (1, 1, 3, 'Pleasure Point Beach Cleanup',      '2026-11-28', '09:00:00', 120, 30, '2026-11-26', 'Meet at the East Cliff stairs. Bring reusable gloves and water. Supplies are shared after registration.'),
-  (2, 2, 1, 'Cowell Beach Sunrise Cleanup',      '2026-12-05', '08:00:00',  90, 25, '2026-12-03', 'Meet near the Cowell Beach lifeguard tower. Bags and grabbers provided.'),
-  (3, 3, 2, 'Steamer Lane Cliffside Cleanup',    '2026-12-12', '10:00:00', 120, 20, '2026-12-10', 'Meet at the lighthouse parking area. Wear closed-toe shoes.');
+  (1, 1, 3, 'Pleasure Point Beach Cleanup',      '2026-12-19', '09:00:00', 120, 30, '2026-12-17', 'Meet at the East Cliff stairs. Bring reusable gloves and water. Supplies are shared after registration.'),
+  (2, 2, 1, 'Cowell Beach Sunrise Cleanup',      '2026-12-19', '08:00:00',  90, 25, '2026-12-17', 'Meet near the Cowell Beach lifeguard tower. Bags and grabbers provided.'),
+  (3, 3, 2, 'Steamer Lane Cliffside Cleanup',    '2026-12-19', '10:00:00', 120, 20, '2026-12-17', 'Meet at the lighthouse parking area. Wear closed-toe shoes.');
 
 -- ---------------------------------------------------------------
 -- cleanup_signups
@@ -47,8 +47,8 @@ INSERT INTO cleanup_signups (cleanup_id, user_id) VALUES
 -- lessons (spots left on the Surf Lessons cards = max_participants minus registrations)
 -- ---------------------------------------------------------------
 INSERT INTO lessons (lesson_id, host_id, spot_id, title, instructor_name, lesson_date, start_time, duration_minutes, skill_level, max_participants, registration_deadline, description) VALUES
-  (1, 2, 1, 'First waves at Cowell',                'Jordan Lee',  '2026-11-15', '08:00:00',  90, 'Beginner',     8, '2026-11-13', 'Beginner lesson. Boards and wetsuits available. Meet at the Cowell Beach lifeguard tower.'),
-  (2, 3, 3, 'Build your turns at Pleasure Point',   'Alex Morgan', '2026-11-22', '07:30:00', 120, 'Intermediate', 6, '2026-11-20', 'Work on turns and positioning. Bring your own board. Meet at the Pleasure Point access stairs.');
+  (1, 2, 1, 'First waves at Cowell',                'Jordan Lee',  '2026-12-19', '08:00:00',  90, 'Beginner',     8, '2026-12-17', 'Beginner lesson. Boards and wetsuits available. Meet at the Cowell Beach lifeguard tower.'),
+  (2, 3, 3, 'Build your turns at Pleasure Point',   'Alex Morgan', '2026-12-19', '07:30:00', 120, 'Intermediate', 6, '2026-12-17', 'Work on turns and positioning. Bring your own board. Meet at the Pleasure Point access stairs.');
 
 -- ---------------------------------------------------------------
 -- lesson_registrations (lesson 1: 4 registered of 8, lesson 2: 3 registered of 6)
