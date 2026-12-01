@@ -35,9 +35,13 @@ function formatTime($time) { return date('g:i A', strtotime($time)); }
 // ---------- 3. Handle the forms (log in, sign up, log out) ----------
 // All three forms post back to this same page. A hidden input named
 // "action" tells us which form was sent.
-$loginError   = '';
-$signupErrors = [];
-$old          = [];   // what the user typed, so the form can be refilled after an error
+$loginError    = '';
+$signupErrors  = [];
+$profileErrors = [];
+$profileOld    = null;
+$old           = [];   // what the user typed, so the form can be refilled after an error
+$profileFlash  = $_SESSION['profile_flash'] ?? '';
+unset($_SESSION['profile_flash']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -121,6 +125,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
     }
+
+    if ($action === 'unregister_cleanup' || $action === 'unregister_lesson') {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: account.php');
+            exit;
+        }
+        $currentId = (int) $_SESSION['user_id'];
+        if ($action === 'unregister_cleanup') {
+            $cleanupId = filter_var($_POST['cleanup_id'] ?? '', FILTER_VALIDATE_INT);
+            if ($cleanupId && $cleanupId > 0) {
+                $stmt = $pdo->prepare(
+                    'DELETE FROM cleanup_signups WHERE cleanup_id = ? AND user_id = ?'
+                );
+                $stmt->execute([$cleanupId, $currentId]);
+            }
+        } else {
+            $lessonId = filter_var($_POST['lesson_id'] ?? '', FILTER_VALIDATE_INT);
+            if ($lessonId && $lessonId > 0) {
+                $stmt = $pdo->prepare(
+                    'DELETE FROM lesson_registrations WHERE lesson_id = ? AND user_id = ?'
+                );
+                $stmt->execute([$lessonId, $currentId]);
+            }
+        }
+        header('Location: account.php');
+        exit;
+    }
+
+    if ($action === 'update_profile') {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: account.php');
+            exit;
+        }
+        $displayName = $field('display_name');
+        $bio = $field('bio');
+        $profileOld = ['display_name' => $displayName, 'bio' => $bio];
+        if ($displayName === '' || strlen($displayName) > 80) {
+            $profileErrors[] = 'Enter your name (80 characters max).';
+        }
+        if (strlen($bio) > 500) {
+            $profileErrors[] = 'Bio must be 500 characters or fewer.';
+        }
+        if (!$profileErrors) {
+            $stmt = $pdo->prepare(
+                'UPDATE users SET display_name = ?, bio = ? WHERE user_id = ?'
+            );
+            $stmt->execute([$displayName, $bio, (int) $_SESSION['user_id']]);
+            $_SESSION['profile_flash'] = 'saved';
+            header('Location: account.php');
+            exit;
+        }
+    }
 }
 
 
@@ -157,7 +213,7 @@ if ($user) {
 
     // Upcoming cleanups the user signed up for OR is hosting
     $stmt = $pdo->prepare(
-        'SELECT c.title, s.name AS location, c.event_date, c.start_time, c.duration_minutes,
+        'SELECT c.cleanup_id, c.title, s.name AS location, c.event_date, c.start_time, c.duration_minutes,
                 c.host_id = ? AS is_host
          FROM cleanups c
          JOIN spots s ON s.spot_id = c.spot_id
@@ -171,7 +227,7 @@ if ($user) {
 
     // Upcoming surf lessons the user is registered for
     $stmt = $pdo->prepare(
-        'SELECT l.title, l.instructor_name, l.lesson_date, l.start_time, l.skill_level, l.duration_minutes
+        'SELECT l.lesson_id, l.title, l.instructor_name, l.lesson_date, l.start_time, l.skill_level, l.duration_minutes
          FROM lessons l
          JOIN lesson_registrations r ON r.lesson_id = l.lesson_id
          WHERE r.user_id = ? AND l.lesson_date >= CURDATE()
@@ -182,7 +238,7 @@ if ($user) {
 
     // Community posts the user started, with their comment counts
     $stmt = $pdo->prepare(
-        'SELECT p.title, cat.name AS category, p.created_at, COUNT(cm.comment_id) AS comments
+        'SELECT p.post_id, p.title, cat.name AS category, p.created_at, COUNT(cm.comment_id) AS comments
          FROM posts p
          JOIN categories cat ON cat.category_id = p.category_id
          LEFT JOIN comments cm ON cm.post_id = p.post_id
@@ -309,9 +365,32 @@ require __DIR__ . '/../includes/header.php';
           <p class="profile-bio"><?= e($user['bio']) ?></p>
         <?php endif; ?>
         <p class="meta">Member since <?= e(date('F Y', strtotime($user['created_at']))) ?></p>
-        <div class="card-actions">
-          <button type="button" class="btn btn-secondary btn-small">Edit Profile</button>
-        </div>
+        <?php if ($profileFlash === 'saved'): ?>
+          <p class="form-success" role="status">Your profile was saved.</p>
+        <?php endif; ?>
+        <details class="edit-profile" <?= $profileErrors ? 'open' : '' ?>>
+          <summary class="btn btn-secondary btn-small">Edit Profile</summary>
+          <?php if ($profileErrors): ?>
+            <ul class="form-error" role="alert">
+              <?php foreach ($profileErrors as $error): ?>
+                <li><?= e($error) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+          <form method="post" action="account.php">
+            <input type="hidden" name="action" value="update_profile">
+            <div class="form-field">
+              <label for="profile-name">Name</label>
+              <input id="profile-name" name="display_name" type="text" maxlength="80" required
+                     value="<?= e($profileOld['display_name'] ?? $user['display_name']) ?>">
+            </div>
+            <div class="form-field">
+              <label for="profile-bio">Bio</label>
+              <textarea id="profile-bio" name="bio" maxlength="500" rows="4"><?= e($profileOld['bio'] ?? ($user['bio'] ?? '')) ?></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-small">Save profile</button>
+          </form>
+        </details>
       </section>
 
       <section class="settings-card card" aria-labelledby="settings-title">
@@ -353,7 +432,11 @@ require __DIR__ . '/../includes/header.php';
                   <?= $cleanup['is_host'] ? 'You are the host' : 'Registered' ?> · <?= e(formatDuration($cleanup['duration_minutes'])) ?>
                 </p>
                 <?php if (!$cleanup['is_host']): ?>
-                  <button type="button" class="btn btn-secondary btn-small">Unregister</button>
+                  <form method="post" action="account.php">
+                    <input type="hidden" name="action" value="unregister_cleanup">
+                    <input type="hidden" name="cleanup_id" value="<?= (int) $cleanup['cleanup_id'] ?>">
+                    <button type="submit" class="btn btn-secondary btn-small">Unregister</button>
+                  </form>
                 <?php endif; ?>
               </div>
             </article>
@@ -372,7 +455,11 @@ require __DIR__ . '/../includes/header.php';
               <p><?= e($lesson['instructor_name']) ?> · <?= e(formatDate($lesson['lesson_date'])) ?> · <?= e(formatTime($lesson['start_time'])) ?></p>
               <div class="item-bottom">
                 <p class="meta">Registered · <?= e($lesson['skill_level']) ?> · <?= e(formatDuration($lesson['duration_minutes'])) ?></p>
-                <button type="button" class="btn btn-secondary btn-small">Unregister</button>
+                <form method="post" action="account.php">
+                  <input type="hidden" name="action" value="unregister_lesson">
+                  <input type="hidden" name="lesson_id" value="<?= (int) $lesson['lesson_id'] ?>">
+                  <button type="submit" class="btn btn-secondary btn-small">Unregister</button>
+                </form>
               </div>
             </article>
           <?php endforeach; ?>
@@ -390,7 +477,7 @@ require __DIR__ . '/../includes/header.php';
               <p><?= e($post['category']) ?> · <?= e(formatDate($post['created_at'])) ?></p>
               <p class="meta">
                 <?= e($post['comments']) ?> <?= $post['comments'] == 1 ? 'comment' : 'comments' ?> ·
-                <a href="community.php">View discussion</a>
+                <a href="community.php?post=<?= (int) $post['post_id'] ?>">View discussion</a>
               </p>
             </article>
           <?php endforeach; ?>
@@ -408,7 +495,7 @@ require __DIR__ . '/../includes/header.php';
               <p><?= e(formatDate($event['event_date'])) ?> · <?= e(formatTime($event['start_time'])) ?> · Beach cleanup</p>
               <p class="meta">
                 <?= e($event['registered']) ?> / <?= e($event['max_participants']) ?> registered ·
-                <a href="cleanups.php">Manage event</a>
+                <a href="cleanups.php?view=hosted">Manage event</a>
               </p>
             </article>
           <?php endforeach; ?>
