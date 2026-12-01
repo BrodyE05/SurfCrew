@@ -142,7 +142,7 @@ require __DIR__ . '/../includes/header.php';
                      $i starts at 0, so $i + 1 gives the card numbers 1, 2, 3, which
                      match the numbers on the map markers. number_format(x, 1) shows
                      one decimal place (0.8). -->
-                <article class="card spot-card">
+                <article class="card spot-card" data-spot-id="<?= (int)$spot['spot_id'] ?>">
                     <h3><?= $i + 1 ?>. <?= htmlspecialchars($spot['name']) ?></h3>
                     <p><?= htmlspecialchars($spot['city']) ?> · <?= number_format($spot['distance'], 1) ?> miles away</p>
                     <p><?= htmlspecialchars($spot['wave_height']) ?> · <?= htmlspecialchars($spot['break_type']) ?> · <?= htmlspecialchars($spot['level']) ?></p>

@@ -148,9 +148,9 @@
   }
   
   /* .card (background, border, radius, padding) comes from base.css.
-     Here we only stack the three lines. When the JavaScript map is added and
-     cards become clickable, add `cursor: pointer;` here. */
+     Here we only stack the three lines. */
   .spot-card {
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -170,8 +170,7 @@
     color: var(--text);
   }
   
-  /* FOR LATER: JavaScript will add this class when a card or its map marker
-     is clicked. Unused until then. */
+  /* Added by js/home.js when a card or its pin is chosen. */
   .spot-card.is-active {
     background: var(--surface-2);
     border-color: var(--gold-text);
