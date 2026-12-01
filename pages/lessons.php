@@ -37,6 +37,7 @@ function validTime($s) {
 $messages = [
     'hosted'      => ['success', 'Your lesson was created and is now open for registration.'],
     'registered'  => ['success', 'You are registered for this lesson.'],
+    'unregistered'=> ['success', 'You unregistered from this lesson.'],
     'already'     => ['error',   'You are already registered for this lesson.'],
     'unavailable' => ['error',   'That lesson is full or its registration has closed.'],
 ];
@@ -68,6 +69,17 @@ $old    = [];   // what the person typed, so the host form can be refilled after
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    $returnTab = (($_POST['return_tab'] ?? '') === 'hosted') ? 'hosted' : 'available';
+    $returnLocation = (int) ($_POST['return_location'] ?? 0);
+    $returnDate = trim($_POST['return_date'] ?? '');
+    $returnSkill = trim($_POST['return_skill'] ?? '');
+    if (!validDate($returnDate))                $returnDate = '';
+    if (!in_array($returnSkill, $skills, true)) $returnSkill = '';
+    if ($returnLocation < 1 || !in_array($returnLocation, $spotIds, true)) $returnLocation = 0;
+    $returnQuery = http_build_query([
+        'tab' => $returnTab, 'location' => $returnLocation > 0 ? $returnLocation : '',
+        'date' => $returnDate, 'skill' => $returnSkill,
+    ]);
 
     if ($action === 'register') {
         if (!$userId) {
@@ -97,7 +109,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw $ex;
             }
         }
-        header('Location: lessons.php?msg=' . $msg);
+        header('Location: lessons.php?' . $returnQuery . '&msg=' . $msg);
+        exit;
+    }
+
+    if ($action === 'unregister') {
+        if (!$userId) {
+            header('Location: account.php');
+            exit;
+        }
+        $lessonId = (int) ($_POST['lesson_id'] ?? 0);
+        $stmt = $pdo->prepare(
+            'DELETE FROM lesson_registrations WHERE lesson_id = ? AND user_id = ?'
+        );
+        $stmt->execute([$lessonId, $userId]);
+        $redirect = 'lessons.php?' . $returnQuery;
+        if ($stmt->rowCount() === 1) $redirect .= '&msg=unregistered';
+        header('Location: ' . $redirect);
         exit;
     }
 
@@ -319,7 +347,15 @@ require __DIR__ . '/../includes/header.php';
                         <p>Registration deadline: <?= e(date('M j, Y', strtotime($lesson['registration_deadline']))) ?></p>
                         <?php if ($tab === 'available'): ?>
                             <?php if ($lesson['registered']): ?>
-                                <button type="button" class="btn btn-primary registered-button" disabled>Registered ✓</button>
+                                <form class="register-form" method="post" action="lessons.php">
+                                    <input type="hidden" name="action" value="unregister">
+                                    <input type="hidden" name="lesson_id" value="<?= (int) $lesson['lesson_id'] ?>">
+                                    <input type="hidden" name="return_tab" value="<?= e($tab) ?>">
+                                    <input type="hidden" name="return_location" value="<?= $location > 0 ? (int) $location : '' ?>">
+                                    <input type="hidden" name="return_date" value="<?= e($date) ?>">
+                                    <input type="hidden" name="return_skill" value="<?= e($skill) ?>">
+                                    <button type="submit" class="btn btn-secondary">Unregister</button>
+                                </form>
                             <?php elseif ($closed): ?>
                                 <button type="button" class="btn btn-primary registered-button" disabled>Registration closed</button>
                             <?php elseif ($spotsLeft <= 0): ?>
@@ -330,6 +366,10 @@ require __DIR__ . '/../includes/header.php';
                                 <form class="register-form" method="post" action="lessons.php">
                                     <input type="hidden" name="action" value="register">
                                     <input type="hidden" name="lesson_id" value="<?= (int) $lesson['lesson_id'] ?>">
+                                    <input type="hidden" name="return_tab" value="<?= e($tab) ?>">
+                                    <input type="hidden" name="return_location" value="<?= $location > 0 ? (int) $location : '' ?>">
+                                    <input type="hidden" name="return_date" value="<?= e($date) ?>">
+                                    <input type="hidden" name="return_skill" value="<?= e($skill) ?>">
                                     <button type="submit" class="btn btn-primary">Register</button>
                                 </form>
                             <?php endif; ?>
