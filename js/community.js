@@ -18,3 +18,10 @@ dialog.addEventListener("click", function (e) {
     dialog.close();
   }
 });
+
+var sort = document.querySelector("select.sort");
+if (sort && sort.form) {
+  sort.addEventListener("change", function () {
+    sort.form.submit();
+  });
+}

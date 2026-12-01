@@ -98,6 +98,12 @@
   font-size: 13px;
 }
 
+.community .search .sort {
+  display: block;
+  margin-top: 12px;
+  margin-left: 0;
+}
+
 /* Cards */
 .community .card {
   background: var(--card);
