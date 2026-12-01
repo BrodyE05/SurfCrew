@@ -6,11 +6,7 @@ $pageCss     = 'lessons.css';
 require __DIR__ . '/../includes/db.php';   // gives us $pdo
 
 session_start();
-$userId = $_SESSION['user_id'] ?? null;
-if (!$userId) {
-    header('Location: account.php');   // log in first
-    exit;
-}
+$userId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
 
 $skills = ['Beginner', 'Intermediate', 'Advanced'];
 $durations = [30 => '30 minutes', 60 => '1 hour', 90 => '1.5 hours', 120 => '2 hours'];
@@ -48,10 +44,18 @@ $flash = $messages[$_GET['msg'] ?? ''] ?? null;
 
 
 // ---------- 2. QUERY 1 and QUERY 2 (reads): the current user and the surf spots ----------
-// QUERY 1: used to prefill the instructor name and to check "Hosting requires a verified account".
-$stmt = $pdo->prepare('SELECT display_name, is_verified FROM users WHERE user_id = ?');
-$stmt->execute([$userId]);
-$me = $stmt->fetch() ?: ['display_name' => '', 'is_verified' => 0];
+// QUERY 1 runs only for a logged-in user. Guests get an empty name and are not verified.
+$me = ['display_name' => '', 'is_verified' => 0];
+if ($userId) {
+    $stmt = $pdo->prepare('SELECT display_name, is_verified FROM users WHERE user_id = ?');
+    $stmt->execute([$userId]);
+    $found = $stmt->fetch();
+    if ($found) {
+        $me = $found;
+    } else {
+        $userId = null;
+    }
+}
 
 // QUERY 2: the Location drop-down in the host form. A lesson is tied to a spot (spot_id).
 $spots   = $pdo->query('SELECT spot_id, name, city FROM spots ORDER BY name')->fetchAll();
@@ -66,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'register') {
+        if (!$userId) {
+            header('Location: account.php');
+            exit;
+        }
         $lessonId = (int) ($_POST['lesson_id'] ?? 0);
 
         // QUERY 3 (insert): one guarded INSERT ... SELECT. The row is only added if the
@@ -94,6 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'host') {
+        if (!$userId) {
+            header('Location: account.php');
+            exit;
+        }
         $old = [
             'title'       => trim($_POST['title'] ?? ''),
             'instructor'  => trim($_POST['instructor_name'] ?? ''),
@@ -165,6 +177,7 @@ $hostedUrl    = 'lessons.php?' . http_build_query(['tab' => 'hosted'] + $filterQ
 
 
 // ---------- 5. QUERY 5 / QUERY 6 (reads): the lesson list ----------
+$lessons = [];
 if ($tab === 'available') {
     // QUERY 5: all lessons that match the filters, with the spot name and how many people
     // are registered. spots left = max_participants - registered_count (calculated, not stored).
@@ -177,11 +190,14 @@ if ($tab === 'available') {
             FROM lessons l
             JOIN spots s ON s.spot_id = l.spot_id
             WHERE 1 = 1';
-    $params = [$userId];
+    $params = [$userId ?: 0];
     $sql .= $filterSql;
     $params = array_merge($params, $filterParams);
     $sql .= ' ORDER BY l.lesson_date, l.start_time';
-} else {
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $lessons = $stmt->fetchAll();
+} elseif ($userId) {
     // QUERY 6: lessons the current user is hosting, with the same location, date, and skill filters.
     $sql = 'SELECT l.lesson_id, l.title, l.instructor_name, s.name AS spot_name, s.city,
                    l.lesson_date, l.start_time, l.duration_minutes, l.skill_level,
@@ -194,10 +210,10 @@ if ($tab === 'available') {
     $sql .= $filterSql;
     $params = array_merge($params, $filterParams);
     $sql .= ' ORDER BY l.lesson_date, l.start_time';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $lessons = $stmt->fetchAll();
 }
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$lessons = $stmt->fetchAll();
 
 $count      = count($lessons);
 $countLabel = $count . ($count === 1 ? ' lesson' : ' lessons');
@@ -276,7 +292,9 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <?php if ($count === 0): ?>
+            <?php if ($tab === 'hosted' && !$userId): ?>
+                <p><a href="account.php">Log in</a> to see your hosted lessons.</p>
+            <?php elseif ($count === 0): ?>
                 <p class="empty">
                     <?= $tab === 'hosted' ? 'You are not hosting any lessons yet. Use the form to create one.' : 'No lessons match your filters.' ?>
                 </p>
@@ -306,6 +324,8 @@ require __DIR__ . '/../includes/header.php';
                                 <button type="button" class="btn btn-primary registered-button" disabled>Registration closed</button>
                             <?php elseif ($spotsLeft <= 0): ?>
                                 <button type="button" class="btn btn-primary registered-button" disabled>Full</button>
+                            <?php elseif (!$userId): ?>
+                                <a href="account.php" class="btn btn-primary">Log in to Register</a>
                             <?php else: ?>
                                 <form class="register-form" method="post" action="lessons.php">
                                     <input type="hidden" name="action" value="register">
@@ -322,6 +342,12 @@ require __DIR__ . '/../includes/header.php';
         <section class="host-panel card" id="host-lesson" aria-labelledby="host-title">
             <h2 id="host-title">Host a Surf Lesson</h2>
             <p class="verification-note">Hosting requires a verified account.</p>
+
+            <?php if (!$userId): ?>
+                <p><a href="account.php">Log in</a> to host a lesson.</p>
+            <?php elseif (!$me['is_verified']): ?>
+                <p>Your account must be verified before you can host a lesson.</p>
+            <?php endif; ?>
 
             <?php if ($errors): ?>
                 <div class="form-message error">
@@ -390,7 +416,7 @@ require __DIR__ . '/../includes/header.php';
                     <textarea id="lesson-description" name="description" rows="3" placeholder="Lesson plan, equipment needed, and meeting instructions" required><?= e($old['description'] ?? '') ?></textarea>
                 </div>
                 <div class="full-width">
-                    <button type="submit" class="btn btn-primary">Create Lesson</button>
+                    <button type="submit" class="btn btn-primary" <?= !$me['is_verified'] ? 'disabled' : '' ?>>Create Lesson</button>
                 </div>
             </form>
         </section>
