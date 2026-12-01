@@ -107,8 +107,7 @@
     width: 100%;
   }
   
-  /* FOR LATER (JavaScript map): the numbered circles on the map. Nothing uses
-     this class until the script creates markers with className 'spot-marker'. */
+  /* Numbered pin on the map. js/home.js sets className to spot-marker. */
   .spot-marker {
     align-items: center;
     background: var(--gold);

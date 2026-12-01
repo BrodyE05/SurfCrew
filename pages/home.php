@@ -122,7 +122,7 @@ require __DIR__ . '/../includes/header.php';
                 <span class="map-key"><?= htmlspecialchars($mapKey) ?></span>
             </div>
             <!-- Leaflet draws the map in this box. Keep id="map". -->
-            <div id="map"></div>
+            <div id="map" data-spots="<?= htmlspecialchars(json_encode($results, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '[]', ENT_QUOTES) ?>"></div>
         </div>
 
         <!-- C2. Nearby spots list (right column) -->
