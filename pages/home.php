@@ -184,7 +184,7 @@ require __DIR__ . '/../includes/header.php';
 </div><!-- end .home -->
 
 
-<!-- Leaflet first, then the Home page map. Markers come in a later step. -->
+<!-- Leaflet first, then js/home.js, which draws the map and the spot markers. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="../js/home.js"></script>
 

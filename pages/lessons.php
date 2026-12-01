@@ -144,15 +144,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- 4. Read the filters and tab ----------
 $tab      = (($_GET['tab'] ?? 'available') === 'hosted') ? 'hosted' : 'available';
-$location = trim($_GET['location'] ?? 'Santa Cruz, CA');
+$rawLocation = $_GET['location'] ?? '0';
+$location = is_string($rawLocation) ? (int) $rawLocation : 0;
 $date     = trim($_GET['date'] ?? '');
 $skill    = trim($_GET['skill'] ?? '');
 if (!validDate($date))                $date  = '';
 if (!in_array($skill, $skills, true)) $skill = '';
+if ($location < 1 || !in_array($location, $spotIds, true)) $location = 0;
 
-// "Santa Cruz, CA" should still match the city "Santa Cruz": drop a trailing ", CA".
-$needle = trim(preg_replace('/,\s*[A-Za-z]{2}$/', '', $location));
-$like   = '%' . $needle . '%';
+// Shared by the Available and Hosted queries. A spot filter is added only for a real spot_id.
+$filterSql = '';
+$filterParams = [];
+if ($location > 0) { $filterSql .= ' AND l.spot_id = ?';     $filterParams[] = $location; }
+if ($date !== '')  { $filterSql .= ' AND l.lesson_date = ?'; $filterParams[] = $date; }
+if ($skill !== '') { $filterSql .= ' AND l.skill_level = ?'; $filterParams[] = $skill; }
+
+$filterQuery = ['location' => $location > 0 ? $location : '', 'date' => $date, 'skill' => $skill];
+$availableUrl = 'lessons.php?' . http_build_query($filterQuery);
+$hostedUrl    = 'lessons.php?' . http_build_query(['tab' => 'hosted'] + $filterQuery);
 
 
 // ---------- 5. QUERY 5 / QUERY 6 (reads): the lesson list ----------
@@ -167,22 +176,24 @@ if ($tab === 'available') {
                            WHERE x.lesson_id = l.lesson_id AND x.user_id = ?) AS registered
             FROM lessons l
             JOIN spots s ON s.spot_id = l.spot_id
-            WHERE (s.name LIKE ? OR s.city LIKE ?)';
-    $params = [$userId, $like, $like];
-    if ($date !== '')  { $sql .= ' AND l.lesson_date = ?';  $params[] = $date; }
-    if ($skill !== '') { $sql .= ' AND l.skill_level = ?';  $params[] = $skill; }
+            WHERE 1 = 1';
+    $params = [$userId];
+    $sql .= $filterSql;
+    $params = array_merge($params, $filterParams);
     $sql .= ' ORDER BY l.lesson_date, l.start_time';
 } else {
-    // QUERY 6: lessons the current user is hosting, with how many people have registered.
+    // QUERY 6: lessons the current user is hosting, with the same location, date, and skill filters.
     $sql = 'SELECT l.lesson_id, l.title, l.instructor_name, s.name AS spot_name, s.city,
                    l.lesson_date, l.start_time, l.duration_minutes, l.skill_level,
                    l.max_participants, l.registration_deadline,
                    (SELECT COUNT(*) FROM lesson_registrations r WHERE r.lesson_id = l.lesson_id) AS registered_count
             FROM lessons l
             JOIN spots s ON s.spot_id = l.spot_id
-            WHERE l.host_id = ?
-            ORDER BY l.lesson_date, l.start_time';
+            WHERE l.host_id = ?';
     $params = [$userId];
+    $sql .= $filterSql;
+    $params = array_merge($params, $filterParams);
+    $sql .= ' ORDER BY l.lesson_date, l.start_time';
 }
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -205,9 +216,17 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <form class="lesson-filters" method="get" action="lessons.php" aria-label="Find surf lessons">
+        <input type="hidden" name="tab" value="<?= e($tab) ?>">
         <div class="field">
             <label for="filter-location">Location</label>
-            <input type="text" id="filter-location" name="location" value="<?= e($location) ?>">
+            <select id="filter-location" name="location">
+                <option value="">All spots</option>
+                <?php foreach ($spots as $spot): ?>
+                    <option value="<?= (int) $spot['spot_id'] ?>" <?= $location === (int) $spot['spot_id'] ? 'selected' : '' ?>>
+                        <?= e($spot['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
         </div>
 
         <div class="field">
@@ -243,8 +262,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="lessons-heading">
                     <h2 id="lessons-title"><?= $tab === 'hosted' ? 'Hosted Lessons' : 'Available Lessons' ?></h2>
                     <div class="lessons-tab" aria-label="Lesson categories">
-                        <a class="lesson-tab <?= $tab === 'available' ? 'active' : '' ?>" href="lessons.php">Available</a>
-                        <a class="lesson-tab <?= $tab === 'hosted' ? 'active' : '' ?>" href="lessons.php?tab=hosted">Hosted</a>
+                        <a class="lesson-tab <?= $tab === 'available' ? 'active' : '' ?>" href="<?= e($availableUrl) ?>">Available</a>
+                        <a class="lesson-tab <?= $tab === 'hosted' ? 'active' : '' ?>" href="<?= e($hostedUrl) ?>">Hosted</a>
                     </div>
                 </div>
                 <p class="lesson-sort"><?= e($countLabel) ?> · Soonest first</p>

@@ -474,7 +474,7 @@ require __DIR__ . '/../includes/header.php';
     <a class="btn btn-primary host-top-button" href="#host-cleanup">Host a Cleanup</a>
   </div>
 
-  <!-- search/filter controls. placeholder display until backend filtering added) -->
+  <!-- search/filter controls. This GET form is applied in the event query above. -->
   <form class="cleanup-filters" method="get" action="cleanups.php" aria-label="Find cleanup events">
     <input type="hidden" name="view" value="<?= htmlspecialchars($view) ?>">
 
@@ -680,7 +680,7 @@ require __DIR__ . '/../includes/header.php';
       <?php endforeach; ?>
     </section>
 
-    <!-- right column: event hosting. no database connection -->
+    <!-- right column: event hosting. The form inserts a row into cleanups. -->
     <section class="host-panel card" id="host-cleanup" aria-labelledby="host-title">
       <h2 id="host-title">Host a Cleanup</h2>
 
