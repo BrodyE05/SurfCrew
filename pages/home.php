@@ -78,6 +78,11 @@ if ($count > 0) {
 
 
 // ---------- 6. Start the page ----------
+// Leaflet stylesheet. header.php prints $extraHead inside <head>.
+// Other pages do not set it, so this link is Home only.
+$extraHead = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"'
+    . ' integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="'
+    . ' crossorigin="">';
 // header.php prints <head>, the nav bar, and opens <main>.
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -116,13 +121,8 @@ require __DIR__ . '/../includes/header.php';
                 <h2><?= htmlspecialchars($mapTitle) ?></h2>
                 <span class="map-key"><?= htmlspecialchars($mapKey) ?></span>
             </div>
-            <!-- MAP SPACE: JavaScript will draw the Leaflet map inside this box
-                 later. Keep id="map" exactly, because the script will look for it.
-                 It needs a fixed height in home.css or the map will be invisible.
-                 The text inside is only a placeholder; Leaflet replaces it. -->
-            <div id="map">
-                <p class="map-placeholder">Map coming soon</p>
-            </div>
+            <!-- Leaflet draws the map in this box. Keep id="map". -->
+            <div id="map" data-spots="<?= htmlspecialchars(json_encode($results, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '[]', ENT_QUOTES) ?>"></div>
         </div>
 
         <!-- C2. Nearby spots list (right column) -->
@@ -142,7 +142,7 @@ require __DIR__ . '/../includes/header.php';
                      $i starts at 0, so $i + 1 gives the card numbers 1, 2, 3, which
                      match the numbers on the map markers. number_format(x, 1) shows
                      one decimal place (0.8). -->
-                <article class="card spot-card">
+                <article class="card spot-card" data-spot-id="<?= (int)$spot['spot_id'] ?>">
                     <h3><?= $i + 1 ?>. <?= htmlspecialchars($spot['name']) ?></h3>
                     <p><?= htmlspecialchars($spot['city']) ?> · <?= number_format($spot['distance'], 1) ?> miles away</p>
                     <p><?= htmlspecialchars($spot['wave_height']) ?> · <?= htmlspecialchars($spot['break_type']) ?> · <?= htmlspecialchars($spot['level']) ?></p>
@@ -184,20 +184,9 @@ require __DIR__ . '/../includes/header.php';
 </div><!-- end .home -->
 
 
-<!-- JAVASCRIPT GOES HERE (LATER) -->
-<!-- PLAN FOR THE MAP (NOT IMPLEMENTED YET - these are notes):
-       1. Add Leaflet's stylesheet. Its <link> belongs in <head>, so the clean
-          way is to add an optional $extraHead (or $pageJs) variable to
-          includes/header.php and set it at the top of this file.
-       2. Put the code in a file such as js/home.js and load it with
-          <script src="../js/home.js"></script> right here, before the footer.
-          Leaflet's script (from unpkg) must load BEFORE your file.
-       3. Hand the spots to JavaScript from PHP with
-          json_encode($results, JSON_HEX_TAG | JSON_HEX_AMP), for example in
-          a data attribute on #map, so the map and the cards always match.
-       4. Then: L.map('map'), a tile layer, one numbered marker per spot, and
-          clicking a marker or a card adds the "is-active" class to its card.
-       A <script> tag is not needed in this file until you do these steps. -->
+<!-- Leaflet first, then js/home.js, which draws the map and the spot markers. -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="../js/home.js"></script>
 
 <?php
 // ---------- 7. End the page ----------

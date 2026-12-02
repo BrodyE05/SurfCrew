@@ -38,10 +38,6 @@ if ($userId !== null) {
     }
 }
 
-if (empty($_SESSION['cleanup_csrf'])) {
-    $_SESSION['cleanup_csrf'] = bin2hex(random_bytes(32));
-}
-
 $errors = [];
 $old = [];
 
@@ -102,10 +98,6 @@ if (
         'duration', 'capacity', 'deadline', 'description'
     ] as $key) {
         $old[$key] = $field($key);
-    }
-
-    if (!hash_equals($_SESSION['cleanup_csrf'], $field('csrf_token'))) {
-        $errors[] = 'Invalid form submission. Refresh and try again.';
     }
 
     if (!$userId || !$isVerified) {
@@ -211,15 +203,7 @@ if (
     $_SERVER['REQUEST_METHOD'] === 'POST' &&
     ($_POST['action'] ?? '') === 'register_cleanup'
 ) {
-    $submittedToken = $_POST['csrf_token'] ?? '';
     $submittedId = $_POST['cleanup_id'] ?? '';
-
-    if (
-        !is_string($submittedToken) ||
-        !hash_equals($_SESSION['cleanup_csrf'], $submittedToken)
-    ) {
-        $errors[] = 'Invalid registration request.';
-    }
 
     if (!$userId) {
         $errors[] = 'Please log in before registering for a cleanup.';
@@ -320,15 +304,7 @@ if (
     $_SERVER['REQUEST_METHOD'] === 'POST' &&
     ($_POST['action'] ?? '') === 'unregister_cleanup'
 ) {
-    $submittedToken = $_POST['csrf_token'] ?? '';
     $submittedId = $_POST['cleanup_id'] ?? '';
-
-    if (
-        !is_string($submittedToken) ||
-        !hash_equals($_SESSION['cleanup_csrf'], $submittedToken)
-    ) {
-        $errors[] = 'Invalid unregister request.';
-    }
 
     if (!$userId) {
         $errors[] = 'You must be logged in to unregister.';
@@ -474,7 +450,7 @@ require __DIR__ . '/../includes/header.php';
     <a class="btn btn-primary host-top-button" href="#host-cleanup">Host a Cleanup</a>
   </div>
 
-  <!-- search/filter controls. placeholder display until backend filtering added) -->
+  <!-- search/filter controls. This GET form is applied in the event query above. -->
   <form class="cleanup-filters" method="get" action="cleanups.php" aria-label="Find cleanup events">
     <input type="hidden" name="view" value="<?= htmlspecialchars($view) ?>">
 
@@ -612,11 +588,6 @@ require __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="action" value="unregister_cleanup">
                 <input
                   type="hidden"
-                  name="csrf_token"
-                  value="<?= htmlspecialchars($_SESSION['cleanup_csrf']) ?>"
-                >
-                <input
-                  type="hidden"
                   name="cleanup_id"
                   value="<?= (int) $event['cleanup_id'] ?>"
                 >
@@ -657,11 +628,6 @@ require __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="action" value="register_cleanup">
                 <input
                   type="hidden"
-                  name="csrf_token"
-                  value="<?= htmlspecialchars($_SESSION['cleanup_csrf']) ?>"
-                >
-                <input
-                  type="hidden"
                   name="cleanup_id"
                   value="<?= (int) $event['cleanup_id'] ?>"
                 >
@@ -680,7 +646,7 @@ require __DIR__ . '/../includes/header.php';
       <?php endforeach; ?>
     </section>
 
-    <!-- right column: event hosting. no database connection -->
+    <!-- right column: event hosting. The form inserts a row into cleanups. -->
     <section class="host-panel card" id="host-cleanup" aria-labelledby="host-title">
       <h2 id="host-title">Host a Cleanup</h2>
 
@@ -704,11 +670,6 @@ require __DIR__ . '/../includes/header.php';
 
       <form class="host-form" method="post" action="cleanups.php#host-cleanup">
         <input type="hidden" name="action" value="create_cleanup">
-        <input
-          type="hidden"
-          name="csrf_token"
-          value="<?= htmlspecialchars($_SESSION['cleanup_csrf']) ?>"
-        >
 
         <div class="field">
           <label for="event-title">Event title</label>

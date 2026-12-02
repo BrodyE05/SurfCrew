@@ -40,6 +40,28 @@
   margin-top: 16px;
 }
 
+.edit-profile {
+  margin-top: 16px;
+}
+
+.edit-profile summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+
+.edit-profile summary::-webkit-details-marker {
+  display: none;
+}
+
+.edit-profile form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+}
+
 /* two columns: profile/settings on the left, activity on the right */
 .account-layout {
   display: grid;
@@ -126,11 +148,17 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .activity-card {
   padding: 22px 20px 8px;
+}
+
+.hosted-group {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 0 0 10px;
 }
 
 .activity-item {

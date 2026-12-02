@@ -67,7 +67,7 @@
   
   /* ---------- C. Map + list ----------
      CSS grid makes two columns. `2fr 1fr` means the map column gets twice
-     the width of the list column, like in the Figma. */
+     the width of the list column*/
   .map-and-spots {
     align-items: start;     /* each column is only as tall as its own content */
     display: grid;
@@ -101,24 +101,13 @@
     font-size: 13px;
   }
   
-  /* Leaflet needs a fixed height, or the map has no height and disappears.
-     Flexbox centers the temporary "Map coming soon" text inside the box. */
+  /* Leaflet needs a fixed height, or the map has no height and disappears. */
   #map {
-    align-items: center;
-    display: flex;
     height: 324px;
-    justify-content: center;
+    width: 100%;
   }
   
-  /* Temporary text. Leaflet replaces the contents of #map, so this
-     disappears on its own once the map is added. */
-  .map-placeholder {
-    color: var(--text-muted);
-    font-size: 14px;
-  }
-  
-  /* FOR LATER (JavaScript map): the numbered circles on the map. Nothing uses
-     this class until the script creates markers with className 'spot-marker'. */
+  /* Numbered pin on the map. js/home.js sets className to spot-marker. */
   .spot-marker {
     align-items: center;
     background: var(--gold);
@@ -159,9 +148,9 @@
   }
   
   /* .card (background, border, radius, padding) comes from base.css.
-     Here we only stack the three lines. When the JavaScript map is added and
-     cards become clickable, add `cursor: pointer;` here. */
+     Here we only stack the three lines. */
   .spot-card {
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -181,8 +170,7 @@
     color: var(--text);
   }
   
-  /* FOR LATER: JavaScript will add this class when a card or its map marker
-     is clicked. Unused until then. */
+  /* Added by js/home.js when a card or its pin is chosen. */
   .spot-card.is-active {
     background: var(--surface-2);
     border-color: var(--gold-text);
@@ -229,9 +217,9 @@
   }
   
   
-  /* ---------- Small screens (optional) ----------
-     Under 900px wide, stack everything in a single column. You can delete
-     this block if you only care about desktop. */
+  /* ---------- Small screens  ----------
+     Under 900px wide, stack everything in a single column.
+  */
   @media (max-width: 900px) {
     .map-and-spots,
     .involved-grid {

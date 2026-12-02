@@ -81,7 +81,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Posts in the active category (newest first), with a comment count
+// Sort values are a whitelist. The query never uses the raw request value.
+$sorts = [
+    'newest'   => 'p.created_at DESC',
+    'oldest'   => 'p.created_at ASC',
+    'comments' => 'comments DESC, p.created_at DESC',
+];
+$sort = $_GET['sort'] ?? 'newest';
+if (!is_string($sort) || !isset($sorts[$sort])) {
+    $sort = 'newest';
+}
+
+// Posts in the active category, with a comment count
 $sql = "SELECT p.post_id AS id,
                u.username AS `user`,
                p.title,
@@ -106,7 +117,7 @@ if ($mineOnly) {
 }
 
 $sql .= " GROUP BY p.post_id, u.username, p.title, p.body, p.created_at
-          ORDER BY p.created_at DESC";
+          ORDER BY " . $sorts[$sort];
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -166,12 +177,20 @@ require __DIR__ . '/../includes/header.php';
 
     <form class="search" method="get" action="community.php">
         <input type="hidden" name="category" value="<?= htmlspecialchars($active) ?>">
+        <?php if ($mineOnly): ?>
+            <input type="hidden" name="mine" value="1">
+        <?php endif; ?>
         <label for="q">Search discussions</label>
         <div class="search-row">
             <input type="text" id="q" name="q" value="<?= htmlspecialchars($search) ?>"
                    placeholder="Search by title, topic, or keyword">
             <button type="submit" class="btn btn-outline">Search</button>
         </div>
+        <select class="sort" name="sort" aria-label="Sort">
+            <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
+            <option value="oldest" <?= $sort === 'oldest' ? 'selected' : '' ?>>Oldest</option>
+            <option value="comments" <?= $sort === 'comments' ? 'selected' : '' ?>>Most comments</option>
+        </select>
     </form>
 
     <div class="layout">
@@ -194,10 +213,6 @@ require __DIR__ . '/../includes/header.php';
                     <a class="tab <?= $mineOnly ? 'active' : '' ?>"
                        href="?category=<?= urlencode($active) ?>&mine=1">My discussions</a>
                 </div>
-                <select class="sort" name="sort" aria-label="Sort">
-                    <option>Sort: Most recent</option>
-                    <option>Sort: Most comments</option>
-                </select>
             </div>
 
             <?php if (!$posts): ?>

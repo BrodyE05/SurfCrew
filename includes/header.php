@@ -3,6 +3,7 @@
 //   $pageTitle   - text for the browser tab
 //   $currentPage - this page's file name, for example 'home.php'
 //   $pageCss     - this page's stylesheet file name, for example 'home.css'
+//   $extraHead   - optional HTML printed in <head>. Only the Home page sets this, for Leaflet.
 
 // Nav links in order: file name => label (links are relative to pages/)
 $navLinks = [
@@ -28,6 +29,7 @@ $navLinks = [
   <!-- Shared styles, then this page's styles -->
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/<?= htmlspecialchars($pageCss) ?>">
+  <?php if (!empty($extraHead)) echo $extraHead; ?>
 </head>
 <body>
   <header class="site-header">
