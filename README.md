@@ -23,13 +23,7 @@ SurfCrew is a website for finding surf spots, surf lessons, beach cleanups, and 
 
 ## 1. Get the project
 
-```powershell
-cd C:\xampp\htdocs
-git clone https://github.com/BrodyE05/SurfCrew.git SurfCrew
-cd SurfCrew
-```
-
-If you already have the folder, run `git pull` instead.
+Unzip `SurfCrew-Main.zip`. You can put the folder anywhere, for example `C:\xampp\htdocs\SurfCrew` on Windows or your Desktop on a Mac. Open a terminal in the unzipped folder (the one that contains `pages/`, `database/`, and `config/`) for the steps below.
 
 ## 2. Start MySQL
 
@@ -44,23 +38,38 @@ Open the XAMPP Control Panel and click **Start** next to **MySQL**. It should tu
 3. Open `database/sample_data.sql`, copy everything, paste it into the SQL box, and click **Go**.
 4. In the left sidebar, open the `surfcrew` database and confirm `users`, `spots`, `lessons`, `cleanups`, and `posts` have rows.
 
-**Command line alternative (PowerShell, from the project folder):**
+**Command line alternative (from the project folder):**
+
+Windows (PowerShell):
 
 ```powershell
 C:\xampp\mysql\bin\mysql.exe -u root -e "source database/schema.sql"
 C:\xampp\mysql\bin\mysql.exe -u root -e "source database/sample_data.sql"
 ```
 
-**Always run `schema.sql` before `sample_data.sql`.** To reload from scratch, run both again in that order.
+Mac/Linux (XAMPP):
 
-Start times are unchanged. Any event you create yourself later is also moved if you run this again.
+```bash
+/Applications/XAMPP/xamppfiles/bin/mysql -u root < database/schema.sql
+/Applications/XAMPP/xamppfiles/bin/mysql -u root < database/sample_data.sql
+```
+
+**Always run `schema.sql` before `sample_data.sql`.** To reload from scratch, run both again in that order.
 
 ## 4. Add your database settings
 
 The site reads its database settings from `config/config.php`, which is not in Git. Create it from the example:
 
+Windows (PowerShell):
+
 ```powershell
 Copy-Item config\config.example.php config\config.php
+```
+
+Mac/Linux:
+
+```bash
+cp config/config.example.php config/config.php
 ```
 
 The defaults match a fresh XAMPP install, so you only need to edit the file if you changed the MySQL password:
@@ -73,15 +82,17 @@ The defaults match a fresh XAMPP install, so you only need to edit the file if y
 'charset' => 'utf8mb4',
 ```
 
-To confirm the connection works, open `http://localhost:8000/db-check.php` after step 5. It should print `Database connection OK`. If the page says `config/config.php is missing`, repeat the copy command above.
+If you open the site and see `config/config.php is missing`, repeat the copy command above.
 
 ## 5. Run the site
 
-**Option A (recommended): PHP built-in server.** From the project folder in PowerShell:
+**Option A (recommended): PHP built-in server.** From the project folder:
 
-```powershell
-C:\xampp\php\php.exe -S localhost:8000
-```
+Windows (PowerShell): `C:\xampp\php\php.exe -S localhost:8000`
+
+Mac/Linux: `/Applications/XAMPP/xamppfiles/bin/php -S localhost:8000`
+
+(If `php` is already on your PATH, `php -S localhost:8000` works on any system.)
 
 Leave that window open, then go to:
 
@@ -136,9 +147,9 @@ Check each item. Log in as Sam Rivera unless stated.
 
 | Problem | Fix |
 |---|---|
-| `config/config.php is missing` | Run `Copy-Item config\config.example.php config\config.php`. |
+| `config/config.php is missing` | Copy `config/config.example.php` to `config/config.php` (see step 4). |
 | "Access denied" or "Unknown database" | Check `config/config.php`, and make sure MySQL is running and `schema.sql` was imported. |
-| "could not find driver" | Enable `extension=pdo_mysql` in `C:\xampp\php\php.ini` and restart the server. |
+| "could not find driver" | Enable `extension=pdo_mysql` in `php.ini` (`C:\xampp\php\php.ini` on Windows, `/Applications/XAMPP/xamppfiles/etc/php.ini` on Mac) and restart the server. |
 | Map is gray or empty | Check your internet connection. The map library and tiles load from the web. |
-| Changes to CSS do not appear | Hard refresh with Ctrl + F5. |
+| Changes to CSS do not appear | Hard refresh with Ctrl + F5 (Cmd + Shift + R on Mac). |
 | Port 8000 is already in use | Use another port, for example `php.exe -S localhost:8080`, and change the URL to match. |
